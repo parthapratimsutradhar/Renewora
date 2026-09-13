@@ -1,7 +1,7 @@
 # Renewora
 
-Renewora is a local-first subscription manager built as a responsive React
-Progressive Web App.
+Renewora is a local-first desktop subscription manager built with React and
+Electron. The same UI can still be run in a browser during development.
 
 ## Stack
 
@@ -9,7 +9,7 @@ Progressive Web App.
 - Vite
 - Tailwind CSS
 - IndexedDB for local persistence
-- Service worker and Web App Manifest for PWA installation
+- Electron desktop shell with native installers for Windows, macOS, and Linux
 
 ## Features
 
@@ -30,11 +30,24 @@ npm install
 npm run dev
 ```
 
+Run the desktop application locally with:
+
+```bash
+npm run desktop
+```
+
 Create a production build with:
 
 ```bash
 npm run build
 ```
 
-All application data is stored in the browser's IndexedDB database. Export a
-JSON backup before clearing browser data or moving to another device.
+Create a native installer for the current platform with:
+
+```bash
+npm run desktop:dist
+```
+
+Application data is stored in the desktop renderer's local IndexedDB database.
+Export a JSON backup before uninstalling, clearing application data, or moving
+to another device.
