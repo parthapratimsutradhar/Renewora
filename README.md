@@ -1,68 +1,40 @@
 # Renewora
 
-Local desktop application for managing subscriptions, renewals, expiries, and reminders.
+Renewora is a local-first subscription manager built as a responsive React
+Progressive Web App.
 
-**No account. No backend. No cloud. Everything stays on your laptop.**
+## Stack
+
+- React and TypeScript
+- Vite
+- Tailwind CSS
+- IndexedDB for local persistence
+- Service worker and Web App Manifest for PWA installation
 
 ## Features
 
-- Subscription management with categories and custom fields
-- Renewal / expiry / reset / payment event types
-- Recurring events (daily, weekly, monthly, yearly, custom)
-- Multiple reminders with Windows toast notifications
-- Dashboard, calendar, search, and filtering
-- Versioned JSON export/import (compatible with future Android app)
-- System tray — close window to keep reminders running
-- Automatic backups on exit (optional)
-
-## Requirements
-
-- Python 3.12+
-- Windows 10/11
-
-## Setup
-
-```bash
-cd Renewora
-pip install -r requirements.txt
-python run.py
-```
-
-## Data Location
-
-```
-%APPDATA%\Renewora\
-├── renewora.db
-├── config.json
-├── logs\
-└── backups\
-```
+- Add, edit, delete, search, and filter subscriptions
+- Renewal and expiry status indicators
+- Username/email, platform, price, currency, notes, and custom fields
+- JSON backup export and validated import
+- ID-based import conflict handling
+- Responsive desktop and mobile UI
+- No backend, account, or cloud storage
 
 ## Development
 
-```bash
-# Run tests
-pytest
-
-# Database migrations
-alembic upgrade head
-```
-
-## Build (Windows executable)
+Requirements: Node.js 20 or newer.
 
 ```bash
-pip install pyinstaller
-pyinstaller --name Renewora --windowed --onefile run.py
+npm install
+npm run dev
 ```
 
-## Backup Format
+Create a production build with:
 
-Exports use `renewora-backup.json` with `format: "renewora"` and `version: 1` for cross-platform compatibility.
-
-## Architecture
-
+```bash
+npm run build
 ```
-PySide6 UI → Services → Repositories → SQLAlchemy → SQLite
-                              ↓
-                    APScheduler → Windows Notifications
-```
+
+All application data is stored in the browser's IndexedDB database. Export a
+JSON backup before clearing browser data or moving to another device.
