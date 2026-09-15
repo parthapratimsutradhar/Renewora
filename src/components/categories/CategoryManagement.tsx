@@ -1,0 +1,94 @@
+import { FolderCog, Pencil, Plus, Trash2 } from "lucide-react";
+import React from "react";
+import type { Category } from "../../types";
+
+interface CategoryManagementProps {
+  categories: Category[];
+  onAdd: () => void;
+  onEdit: (category: Category) => void;
+  onDelete: (category: Category) => void;
+}
+
+const initials = (name: string) =>
+  name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+
+const colors = ["violet", "blue", "orange", "green", "pink", "cyan"];
+const colorFor = (name: string) => colors[(name.charCodeAt(0) || 0) % colors.length];
+
+export default function CategoryManagement({
+  categories,
+  onAdd,
+  onEdit,
+  onDelete,
+}: CategoryManagementProps) {
+  return (
+    <section className="content">
+      {/* Page Header */}
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Organize your records</p>
+          <h1>
+            Category Management <span>✦</span>
+          </h1>
+          <p className="subheading">
+            Create categories and define fields that appear on their records.
+          </p>
+        </div>
+        <button className="primary-button" onClick={onAdd}>
+          <Plus size={18} /> Add category
+        </button>
+      </div>
+
+      {/* Category List */}
+      <div className="category-list">
+        {categories.length === 0 ? (
+          <div className="empty-state">
+            <FolderCog size={32} />
+            <h3>No categories yet</h3>
+            <p>Create a category to add structured fields to your records.</p>
+            <button className="secondary-button" onClick={onAdd}>
+              <Plus size={16} /> Add category
+            </button>
+          </div>
+        ) : (
+          categories.map((category) => (
+            <article className="category-row" key={category.id}>
+              <div className={`service-icon ${colorFor(category.name)}`}>
+                {initials(category.name)}
+              </div>
+
+              <div className="category-info">
+                <strong>{category.name}</strong>
+                <span>
+                  {category.customFields.length} custom field
+                  {category.customFields.length === 1 ? "" : "s"}
+                </span>
+              </div>
+
+              <div className="category-fields">
+                {category.customFields.map((field) => (
+                  <span key={field.id}>{field.label}</span>
+                ))}
+              </div>
+
+              <div className="row-actions">
+                <button
+                  onClick={() => onEdit(category)}
+                  aria-label={`Edit ${category.name}`}
+                >
+                  <Pencil size={15} />
+                </button>
+                <button
+                  onClick={() => onDelete(category)}
+                  aria-label={`Delete ${category.name}`}
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            </article>
+          ))
+        )}
+      </div>
+    </section>
+  );
+}

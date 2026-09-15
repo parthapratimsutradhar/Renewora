@@ -1,23 +1,30 @@
-export type SubscriptionStatus = "active" | "paused";
-export type Filter = "all" | "upcoming" | "overdue" | "paused";
+export type EventType = "renewal" | "expiry";
+export type Filter = "all" | "upcoming" | "overdue";
 
-export interface ExtraField {
+export interface CustomField {
   id: string;
   label: string;
   value: string;
 }
 
+export interface CustomFieldDefinition {
+  id: string;
+  label: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  customFields: CustomFieldDefinition[];
+}
+
 export interface Subscription {
   id: string;
   name: string;
-  username: string;
-  platform: string;
   renewalDate: string;
-  price: number;
-  currency: string;
-  status: SubscriptionStatus;
-  notes: string;
-  extraFields: ExtraField[];
+  eventType: EventType;
+  category: string;
+  customFields: CustomField[];
   createdAt: string;
   updatedAt: string;
 }
@@ -30,12 +37,8 @@ export interface BackupPayload {
 
 export const emptySubscription: Omit<Subscription, "id" | "createdAt" | "updatedAt"> = {
   name: "",
-  username: "",
-  platform: "",
   renewalDate: "",
-  price: 0,
-  currency: "USD",
-  status: "active",
-  notes: "",
-  extraFields: [],
+  eventType: "renewal",
+  category: "",
+  customFields: [],
 };

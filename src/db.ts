@@ -1,4 +1,4 @@
-import type { BackupPayload, Subscription } from "./types";
+import type { BackupPayload, Category, Subscription } from "./types";
 
 const getDatabase = () => {
   if (!window.reneworaDatabase) {
@@ -25,6 +25,18 @@ export function deleteSubscription(id: string): Promise<void> {
 
 export function replaceSubscriptions(subscriptions: Subscription[]): Promise<void> {
   return getDatabase().replaceSubscriptions(subscriptions);
+}
+
+export function getCategories(): Promise<Category[]> {
+  return getDatabase().getCategories();
+}
+
+export function saveCategory(category: Category): Promise<Category> {
+  return getDatabase().saveCategory(category);
+}
+
+export function deleteCategory(id: string): Promise<void> {
+  return getDatabase().deleteCategory(id);
 }
 
 export function createBackup(subscriptions: Subscription[]): BackupPayload {

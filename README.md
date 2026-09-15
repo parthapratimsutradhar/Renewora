@@ -13,9 +13,10 @@ Electron. The same UI can still be run in a browser during development.
 
 ## Features
 
-- Add, edit, delete, search, and filter subscriptions
+- Add, edit, delete, search, and filter records
+- User-defined categories and custom fields
 - Renewal and expiry status indicators
-- Username/email, platform, price, currency, notes, and custom fields
+- Dedicated calendar view for renewal and expiry dates
 - JSON backup export and validated import
 - ID-based import conflict handling
 - Responsive desktop and mobile UI

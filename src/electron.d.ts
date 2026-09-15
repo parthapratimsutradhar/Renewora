@@ -1,4 +1,4 @@
-import type { Subscription } from "./types";
+import type { Category, Subscription } from "./types";
 
 interface ReneworaDatabase {
   getSubscriptions: () => Promise<Subscription[]>;
@@ -6,6 +6,9 @@ interface ReneworaDatabase {
   saveSubscription: (subscription: Subscription) => Promise<void>;
   deleteSubscription: (id: string) => Promise<void>;
   replaceSubscriptions: (subscriptions: Subscription[]) => Promise<void>;
+  getCategories: () => Promise<Category[]>;
+  saveCategory: (category: Category) => Promise<Category>;
+  deleteCategory: (id: string) => Promise<void>;
 }
 
 declare global {
