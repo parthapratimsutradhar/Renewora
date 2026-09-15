@@ -1793,15 +1793,14 @@ button {
 .calendar-event {
   display: block;
   width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   border: 0;
   border-radius: 8px;
   padding: 6px 8px;
   margin-bottom: 4px;
   text-align: left;
   font-size: 0.6875rem;
+  line-height: 1.35;
   font-weight: 600;
   transition: all 0.2s ease;
   cursor: pointer;

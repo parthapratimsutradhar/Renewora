@@ -125,6 +125,7 @@ export default function CalendarView({
                       <button
                         className={`calendar-event ${item.eventType}`}
                         key={item.id}
+                        title={`${item.eventType === "expiry" ? "Expiry" : "Renewal"}: ${item.name}`}
                         onClick={() => onSelect(item)}
                       >
                         <b>{item.eventType === "expiry" ? "Expiry" : "Renewal"}</b>{" "}
