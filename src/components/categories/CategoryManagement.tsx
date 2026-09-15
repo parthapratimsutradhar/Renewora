@@ -24,11 +24,11 @@ export default function CategoryManagement({
   return (
     <section className="content">
       {/* Page Header */}
-      <div className="page-heading">
+      <div className="page-heading category-page-heading">
         <div>
           <p className="eyebrow">Organize your records</p>
           <h1>
-            Category Management <span>✦</span>
+            Categories <span>✦</span>
           </h1>
           <p className="subheading">
             Create categories and define fields that appear on their records.

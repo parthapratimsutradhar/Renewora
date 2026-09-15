@@ -25,10 +25,15 @@ export default function Sidebar({
 }: SidebarProps) {
   return (
     <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
-      <div className="brand">
+      <button
+        className="brand"
+        type="button"
+        onClick={() => onNavigate("overview")}
+        aria-label="Go to Overview"
+      >
         <img className="brand-logo" src="./logo.svg" alt="Renewora" />
         <span>Renewora</span>
-      </div>
+      </button>
 
       <nav>
         <p className="nav-label">Workspace</p>
