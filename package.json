@@ -36,13 +36,15 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "public/renewora.ico",
       "package.json"
     ],
     "directories": {
       "output": "release"
     },
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "public/renewora.ico"
     },
     "mac": {
       "target": "dmg"

@@ -1,4 +1,10 @@
-import { ChevronDown, X } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from "lucide-react";
 import React, { useState } from "react";
 import type { Category, EventType, Subscription } from "../../types";
 import { emptySubscription } from "../../types";
@@ -8,6 +14,212 @@ interface SubscriptionModalProps {
   categories: Category[];
   onClose: () => void;
   onSave: (data: Subscription) => Promise<void>;
+}
+
+interface SelectFieldProps {
+  value: string;
+  placeholder?: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+  "aria-label": string;
+}
+
+interface DatePickerProps {
+  value: string;
+  onChange: (value: string) => void;
+}
+
+const toDateParts = (value: string) => {
+  const [year, month, day] = value.split("-").map(Number);
+  return year && month && day
+    ? { year, month: month - 1, day }
+    : { year: new Date().getFullYear(), month: new Date().getMonth(), day: 0 };
+};
+
+const formatDateValue = (value: string) =>
+  value
+    ? new Intl.DateTimeFormat("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      }).format(new Date(`${value}T12:00:00`))
+    : "Select a date";
+
+function DatePicker({ value, onChange }: DatePickerProps) {
+  const initial = toDateParts(value);
+  const [open, setOpen] = useState(false);
+  const [visibleMonth, setVisibleMonth] = useState(
+    new Date(initial.year, initial.month, 1)
+  );
+  const year = visibleMonth.getFullYear();
+  const month = visibleMonth.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const selected = toDateParts(value);
+  const today = new Date();
+  const isSameDate = (day: number, date: { year: number; month: number; day: number }) =>
+    year === date.year && month === date.month && day === date.day;
+  const cells = [
+    ...Array(firstDay).fill(null),
+    ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
+  ];
+
+  const selectDate = (day: number) => {
+    onChange(
+      `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`
+    );
+    setOpen(false);
+  };
+
+  const selectToday = () => {
+    const todayValue = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(
+      2,
+      "0"
+    )}-${String(today.getDate()).padStart(2, "0")}`;
+    onChange(todayValue);
+    setVisibleMonth(new Date(today.getFullYear(), today.getMonth(), 1));
+    setOpen(false);
+  };
+
+  return (
+    <div className="custom-date-picker">
+      <button
+        type="button"
+        className={`custom-date-trigger ${!value ? "placeholder" : ""}`}
+        aria-label="Renewal or expiry date"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <span>{formatDateValue(value)}</span>
+        <CalendarDays size={16} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="custom-date-popover" role="dialog" aria-label="Choose date">
+          <div className="custom-date-header">
+            <button
+              type="button"
+              className="custom-date-nav"
+              onClick={() => setVisibleMonth(new Date(year, month - 1, 1))}
+              aria-label="Previous month"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <strong>
+              {new Intl.DateTimeFormat("en-US", {
+                month: "long",
+                year: "numeric",
+              }).format(visibleMonth)}
+            </strong>
+            <button
+              type="button"
+              className="custom-date-nav"
+              onClick={() => setVisibleMonth(new Date(year, month + 1, 1))}
+              aria-label="Next month"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+          <div className="custom-date-weekdays">
+            {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
+              <span key={day}>{day}</span>
+            ))}
+          </div>
+          <div className="custom-date-grid">
+            {cells.map((day, index) =>
+              day ? (
+                <button
+                  type="button"
+                  className={`custom-date-day ${
+                    isSameDate(day, selected) ? "selected" : ""
+                  } ${
+                    isSameDate(day, {
+                      year: today.getFullYear(),
+                      month: today.getMonth(),
+                      day: today.getDate(),
+                    })
+                      ? "today"
+                      : ""
+                  }`}
+                  key={`${year}-${month}-${day}`}
+                  onClick={() => selectDate(day)}
+                >
+                  {day}
+                </button>
+              ) : (
+                <span className="custom-date-day-empty" key={`empty-${index}`} />
+              )
+            )}
+          </div>
+          <button type="button" className="custom-date-today" onClick={selectToday}>
+            Today
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SelectField({
+  value,
+  placeholder,
+  options,
+  onChange,
+  "aria-label": ariaLabel,
+}: SelectFieldProps) {
+  const [open, setOpen] = useState(false);
+  const selected = options.find((option) => option.value === value);
+
+  return (
+    <div className="custom-select">
+      <button
+        type="button"
+        className={`custom-select-trigger ${!selected ? "placeholder" : ""}`}
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+      >
+        {selected?.label ?? placeholder}
+        <ChevronDown size={16} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="custom-select-menu" role="listbox" aria-label={ariaLabel}>
+          {placeholder && (
+            <button
+              type="button"
+              className={`custom-select-option ${!selected ? "selected" : ""}`}
+              role="option"
+              aria-selected={!selected}
+              onClick={() => {
+                onChange("");
+                setOpen(false);
+              }}
+            >
+              {placeholder}
+            </button>
+          )}
+          {options.map((option) => (
+            <button
+              type="button"
+              className={`custom-select-option ${
+                option.value === value ? "selected" : ""
+              }`}
+              role="option"
+              aria-selected={option.value === value}
+              key={option.value}
+              onClick={() => {
+                onChange(option.value);
+                setOpen(false);
+              }}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function SubscriptionModal({
@@ -114,51 +326,42 @@ export default function SubscriptionModal({
         <div className="form-grid">
           <label>
             Category
-            <span className="select-wrapper">
-              <select
-                required
-                autoFocus
-                value={form.category}
-                onChange={(e) => selectCategory(e.target.value)}
-              >
-                <option value="">Select a category</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={16} aria-hidden="true" />
-            </span>
+            <SelectField
+              value={form.category}
+              placeholder="Select a category"
+              aria-label="Category"
+              options={categories.map((category) => ({
+                value: category.id,
+                label: category.name,
+              }))}
+              onChange={selectCategory}
+            />
           </label>
           <label>
             Date
-            <input
-              required
-              type="date"
+            <DatePicker
               value={form.renewalDate}
-              onChange={(e) =>
-                setForm((cur) => ({ ...cur, renewalDate: e.target.value }))
+              onChange={(value) =>
+                setForm((cur) => ({ ...cur, renewalDate: value }))
               }
             />
           </label>
           <label>
             Event type
-            <span className="select-wrapper">
-              <select
-                value={form.eventType}
-                onChange={(e) =>
-                  setForm((cur) => ({
-                    ...cur,
-                    eventType: e.target.value as EventType,
-                  }))
-                }
-              >
-                <option value="renewal">Renewal</option>
-                <option value="expiry">Expiry</option>
-              </select>
-              <ChevronDown size={16} aria-hidden="true" />
-            </span>
+            <SelectField
+              value={form.eventType}
+              aria-label="Event type"
+              options={[
+                { value: "renewal", label: "Renewal" },
+                { value: "expiry", label: "Expiry" },
+              ]}
+              onChange={(value) =>
+                setForm((cur) => ({
+                  ...cur,
+                  eventType: value as EventType,
+                }))
+              }
+            />
           </label>
         </div>
 

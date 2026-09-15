@@ -194,7 +194,7 @@ const createWindow = () => {
     minHeight: 640,
     backgroundColor: "#f7f9fc",
     title: "Renewora",
-    icon: path.join(__dirname, "..", "public", "icon.svg"),
+    icon: path.join(__dirname, "..", "public", "renewora.ico"),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
