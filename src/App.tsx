@@ -224,6 +224,7 @@ export default function App() {
         view={view}
         mobileNav={mobileNav}
         onNavigate={navigate}
+        onImport={() => fileRef?.click()}
         onExport={exportData}
       />
 

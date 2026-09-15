@@ -1,14 +1,28 @@
-import { ArrowDownToLine, CalendarDays, Cloud, FolderCog, LayoutDashboard } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  CalendarDays,
+  Cloud,
+  FolderCog,
+  LayoutDashboard,
+} from "lucide-react";
 import React from "react";
 
 interface SidebarProps {
   view: "overview" | "calendar" | "categories";
   mobileNav: boolean;
   onNavigate: (view: "overview" | "calendar" | "categories") => void;
+  onImport: () => void;
   onExport: () => void;
 }
 
-export default function Sidebar({ view, mobileNav, onNavigate, onExport }: SidebarProps) {
+export default function Sidebar({
+  view,
+  mobileNav,
+  onNavigate,
+  onImport,
+  onExport,
+}: SidebarProps) {
   return (
     <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
       <div className="brand">
@@ -37,6 +51,9 @@ export default function Sidebar({ view, mobileNav, onNavigate, onExport }: Sideb
           onClick={() => onNavigate("categories")}
         >
           <FolderCog size={18} /> Categories
+        </button>
+        <button className="nav-item" onClick={onImport}>
+          <ArrowUpFromLine size={18} /> Import Backup
         </button>
         <button className="nav-item" onClick={onExport}>
           <ArrowDownToLine size={18} /> Export Backup
