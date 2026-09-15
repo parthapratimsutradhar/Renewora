@@ -199,6 +199,15 @@ export default function App() {
     setToast(editing ? "Record updated" : "Record added");
   };
 
+  const saveDetails = async (data: Subscription) => {
+    await saveSubscription(data);
+    setSubscriptions((current) =>
+      current.map((subscription) => (subscription.id === data.id ? data : subscription))
+    );
+    setDetails(data);
+    setToast("Record list fields updated");
+  };
+
   const openCreate = () => {
     setEditing(null);
     setModalOpen(true);
@@ -334,6 +343,7 @@ export default function App() {
           item={details}
           categories={categories}
           onClose={() => setDetails(null)}
+          onSave={saveDetails}
         />
       )}
 

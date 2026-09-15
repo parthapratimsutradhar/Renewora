@@ -1,20 +1,43 @@
-import { X } from "lucide-react";
-import React from "react";
+import { Check, X } from "lucide-react";
+import React, { useState } from "react";
 import type { Category, Subscription } from "../../types";
 
 interface RecordDetailsProps {
   item: Subscription;
   categories: Category[];
   onClose: () => void;
+  onSave: (item: Subscription) => Promise<void>;
 }
 
 const formatDate = (date: string) =>
   new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" })
     .format(new Date(`${date}T12:00:00`));
 
-export default function RecordDetails({ item, categories, onClose }: RecordDetailsProps) {
+export default function RecordDetails({ item, categories, onClose, onSave }: RecordDetailsProps) {
   const categoryName =
     categories.find((c) => c.id === item.category)?.name ?? item.category;
+  const [visibleFieldIds, setVisibleFieldIds] = useState(() =>
+    item.visibleFieldIds ?? item.customFields.slice(0, 2).map((field) => field.id)
+  );
+  const [saving, setSaving] = useState(false);
+  const toggleField = (fieldId: string) => {
+    setVisibleFieldIds((current) =>
+      current.includes(fieldId)
+        ? current.filter((id) => id !== fieldId)
+        : current.length < 2
+          ? [...current, fieldId]
+          : current
+    );
+  };
+  const saveFieldVisibility = async () => {
+    setSaving(true);
+    try {
+      await onSave({ ...item, visibleFieldIds });
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div
@@ -53,6 +76,34 @@ export default function RecordDetails({ item, categories, onClose }: RecordDetai
           )}
         </div>
 
+        <div className="details-row-settings">
+          <div>
+            <h3>Fields shown in record list</h3>
+            <p>Select up to two fields for the compact row preview.</p>
+          </div>
+          <div className="details-field-options">
+            {item.customFields.length === 0 ? (
+              <span className="field-empty">No custom fields to show.</span>
+            ) : (
+              item.customFields.map((field) => {
+                const selected = visibleFieldIds.includes(field.id);
+                return (
+                  <label className={`details-field-option ${selected ? "selected" : ""}`} key={field.id}>
+                    <input
+                      type="checkbox"
+                      checked={selected}
+                      onChange={() => toggleField(field.id)}
+                      disabled={!selected && visibleFieldIds.length >= 2}
+                    />
+                    <span>{field.label}</span>
+                    {selected && <Check size={14} aria-hidden="true" />}
+                  </label>
+                );
+              })
+            )}
+          </div>
+        </div>
+
         {/* Actions */}
         <div className="modal-actions">
           <button
@@ -61,6 +112,9 @@ export default function RecordDetails({ item, categories, onClose }: RecordDetai
             onClick={onClose}
           >
             Close
+          </button>
+          <button type="button" className="primary-button" onClick={saveFieldVisibility} disabled={saving}>
+            {saving ? "Saving..." : "Save list fields"}
           </button>
         </div>
       </section>

@@ -33,6 +33,8 @@ export default function SubscriptionRow({ item, categories, onEdit, onView, onDe
   const remaining = daysUntil(item.renewalDate);
   const urgency = remaining < 0 ? "overdue" : remaining <= 7 ? "soon" : "normal";
   const categoryName = categories.find((c) => c.id === item.category)?.name ?? item.category;
+  const visibleFieldIds = item.visibleFieldIds ?? item.customFields.slice(0, 2).map((field) => field.id);
+  const visibleFields = item.customFields.filter((field) => visibleFieldIds.includes(field.id)).slice(0, 2);
 
   return (
     <article className="subscription-row">
@@ -48,7 +50,7 @@ export default function SubscriptionRow({ item, categories, onEdit, onView, onDe
       </div>
 
       <div className="platform-cell field-preview">
-        {item.customFields.map((field) => (
+        {visibleFields.map((field) => (
           <span key={field.id}>
             <b>{field.label}:</b> {field.value || "—"}
           </span>

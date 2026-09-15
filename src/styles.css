@@ -595,7 +595,7 @@ button {
 }
 
 .subscription-row {
-  min-height: 88px;
+  min-height: 76px;
   display: grid;
   grid-template-columns: 42px minmax(150px, 1.5fr) minmax(110px, 1fr) minmax(180px, 1.4fr) 96px;
   gap: 16px;
@@ -766,8 +766,10 @@ button {
 /* ===== FIELD PREVIEW ===== */
 .field-preview {
   display: grid;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
+  max-height: 2.5rem;
+  overflow: hidden;
 }
 
 .field-preview span {
@@ -1377,6 +1379,57 @@ button {
   color: #e2e8f0;
   font-size: 0.9375rem;
   overflow-wrap: anywhere;
+}
+
+.details-row-settings {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.details-row-settings h3 {
+  margin: 0 0 5px;
+  color: #e2e8f0;
+  font-size: 0.9375rem;
+}
+
+.details-row-settings p {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.8125rem;
+}
+
+.details-field-options {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.details-field-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  color: #94a3b8;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.details-field-option.selected {
+  color: #c4b5fd;
+  border-color: rgba(139, 92, 246, 0.35);
+  background: rgba(139, 92, 246, 0.08);
+}
+
+.details-field-option input {
+  accent-color: #8b5cf6;
+}
+
+.details-field-option svg {
+  margin-left: auto;
 }
 
 /* ===== CALENDAR ===== */

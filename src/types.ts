@@ -25,6 +25,7 @@ export interface Subscription {
   eventType: EventType;
   category: string;
   customFields: CustomField[];
+  visibleFieldIds?: string[];
   createdAt: string;
   updatedAt: string;
 }

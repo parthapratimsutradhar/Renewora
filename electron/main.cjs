@@ -40,6 +40,10 @@ function getDatabase() {
     } else {
       createSubscriptionsTable();
     }
+    const subscriptionColumns = database.prepare("PRAGMA table_info(subscriptions)").all().map((column) => column.name);
+    if (!subscriptionColumns.includes("visible_field_ids")) {
+      database.exec("ALTER TABLE subscriptions ADD COLUMN visible_field_ids TEXT NOT NULL DEFAULT '[]'");
+    }
     createCategoriesTable();
   }
   return database;
@@ -54,6 +58,7 @@ function createSubscriptionsTable() {
       event_type TEXT NOT NULL CHECK (event_type IN ('renewal', 'expiry')),
       category TEXT NOT NULL,
       custom_fields TEXT NOT NULL,
+      visible_field_ids TEXT NOT NULL DEFAULT '[]',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     )
@@ -82,6 +87,9 @@ function fromRow(row) {
     eventType: row.event_type,
     category: row.category,
     customFields: JSON.parse(row.custom_fields),
+    visibleFieldIds: JSON.parse(row.visible_field_ids || "[]").length
+      ? JSON.parse(row.visible_field_ids)
+      : undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -113,9 +121,9 @@ function registerDatabaseHandlers() {
     getDatabase()
       .prepare(`
         INSERT INTO subscriptions (
-          id, name, renewal_date, event_type, category, custom_fields, created_at, updated_at
+          id, name, renewal_date, event_type, category, custom_fields, visible_field_ids, created_at, updated_at
         ) VALUES (
-          @id, @name, @renewalDate, @eventType, @category, @customFields, @createdAt, @updatedAt
+          @id, @name, @renewalDate, @eventType, @category, @customFields, @visibleFieldIds, @createdAt, @updatedAt
         )
         ON CONFLICT(id) DO UPDATE SET
           name = excluded.name,
@@ -123,10 +131,17 @@ function registerDatabaseHandlers() {
           event_type = excluded.event_type,
           category = excluded.category,
           custom_fields = excluded.custom_fields,
+          visible_field_ids = excluded.visible_field_ids,
           created_at = excluded.created_at,
           updated_at = excluded.updated_at
       `)
-      .run({ ...subscription, customFields: JSON.stringify(subscription.customFields) });
+      .run({
+        ...subscription,
+        customFields: JSON.stringify(subscription.customFields),
+        visibleFieldIds: JSON.stringify(
+          subscription.visibleFieldIds ?? subscription.customFields.slice(0, 2).map((field) => field.id)
+        ),
+      });
   });
 
   ipcMain.handle("subscriptions:delete", (_event, id) => {
@@ -139,13 +154,19 @@ function registerDatabaseHandlers() {
       db.prepare("DELETE FROM subscriptions").run();
       const insert = db.prepare(`
         INSERT INTO subscriptions (
-          id, name, renewal_date, event_type, category, custom_fields, created_at, updated_at
+          id, name, renewal_date, event_type, category, custom_fields, visible_field_ids, created_at, updated_at
         ) VALUES (
-          @id, @name, @renewalDate, @eventType, @category, @customFields, @createdAt, @updatedAt
+          @id, @name, @renewalDate, @eventType, @category, @customFields, @visibleFieldIds, @createdAt, @updatedAt
         )
       `);
       for (const subscription of items) {
-        insert.run({ ...subscription, customFields: JSON.stringify(subscription.customFields) });
+        insert.run({
+          ...subscription,
+          customFields: JSON.stringify(subscription.customFields),
+          visibleFieldIds: JSON.stringify(
+            subscription.visibleFieldIds ?? subscription.customFields.slice(0, 2).map((field) => field.id)
+          ),
+        });
       }
     });
     replace(subscriptions);
