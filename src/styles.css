@@ -582,7 +582,7 @@ button {
 .subscription-row {
   min-height: 88px;
   display: grid;
-  grid-template-columns: 42px minmax(150px, 1.5fr) minmax(110px, 1fr) minmax(180px, 1.4fr) 64px;
+  grid-template-columns: 42px minmax(150px, 1.5fr) minmax(110px, 1fr) minmax(180px, 1.4fr) 96px;
   gap: 16px;
   align-items: center;
   padding: 14px 24px;
@@ -698,6 +698,8 @@ button {
 /* ===== ROW ACTIONS ===== */
 .row-actions {
   display: flex;
+  justify-content: flex-end;
+  min-width: 0;
   opacity: 0;
   gap: 2px;
   transition: opacity 0.2s ease;
@@ -1393,7 +1395,7 @@ button {
   }
 
   .subscription-row {
-    grid-template-columns: 42px 1.6fr 1fr 1fr 64px;
+    grid-template-columns: 42px 1.6fr 1fr 1fr 96px;
   }
 
   .platform-cell {
