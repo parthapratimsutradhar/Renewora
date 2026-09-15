@@ -792,6 +792,140 @@ button {
   align-items: center;
 }
 
+/* ===== BACKUP PAGE ===== */
+.backup-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.backup-action-card,
+.backup-history-card {
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.02);
+  padding: 24px;
+}
+
+.backup-action-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.backup-card-icon,
+.backup-history-icon {
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+}
+
+.backup-card-icon {
+  width: 44px;
+  height: 44px;
+}
+
+.backup-card-icon.export,
+.backup-history-icon.export {
+  color: #67e8f9;
+  background: rgba(34, 211, 238, 0.12);
+}
+
+.backup-card-icon.import,
+.backup-history-icon.import {
+  color: #a78bfa;
+  background: rgba(139, 92, 246, 0.12);
+}
+
+.backup-action-card h2,
+.backup-history-card h2 {
+  margin: 0;
+  color: #e2e8f0;
+  font-size: 1rem;
+}
+
+.backup-action-card p,
+.backup-history-card p {
+  margin: 6px 0 0;
+  color: #64748b;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.backup-action-card button {
+  grid-column: 2;
+  justify-self: start;
+  margin-top: 4px;
+}
+
+.backup-history-card > .section-heading {
+  margin-bottom: 18px;
+}
+
+.backup-history-card > .section-heading > svg {
+  color: #64748b;
+}
+
+.backup-history-empty {
+  display: grid;
+  place-items: center;
+  min-height: 130px;
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  color: #475569;
+}
+
+.backup-history-empty p {
+  margin-top: 8px;
+}
+
+.backup-history-list {
+  display: grid;
+  gap: 8px;
+}
+
+.backup-history-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.backup-history-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.backup-history-info {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.backup-history-info strong {
+  overflow: hidden;
+  color: #cbd5e1;
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.backup-history-info span,
+.backup-history-count {
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.backup-history-count {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
 /* ===== FOOTER NOTE ===== */
 .footer-note {
   color: #475569;
@@ -1803,6 +1937,10 @@ button {
 
   .stat-grid {
     gap: 10px;
+  }
+
+  .backup-action-grid {
+    grid-template-columns: 1fr;
   }
 
   .stat-card {

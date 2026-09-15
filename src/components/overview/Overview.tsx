@@ -1,4 +1,4 @@
-import { Archive, ArrowDownToLine, ArrowUpFromLine, CalendarDays, Check, Plus, Search } from "lucide-react";
+import { Archive, CalendarDays, Check, Plus, Search } from "lucide-react";
 import React from "react";
 import type { Category, Filter, Subscription } from "../../types";
 import StatCard from "./StatCard";
@@ -21,8 +21,6 @@ interface OverviewProps {
   onEdit: (item: Subscription) => void;
   onView: (item: Subscription) => void;
   onDelete: (item: Subscription) => void;
-  onExport: () => void;
-  onImport: () => void;
 }
 
 export default function Overview({
@@ -41,8 +39,6 @@ export default function Overview({
   onEdit,
   onView,
   onDelete,
-  onExport,
-  onImport,
 }: OverviewProps) {
   const today = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
@@ -106,14 +102,6 @@ export default function Overview({
         <div>
           <h2>Your records</h2>
           <p>Use categories and custom fields to organize anything.</p>
-        </div>
-        <div className="data-actions">
-          <button className="text-button" onClick={onImport}>
-            <ArrowUpFromLine size={16} /> Import data
-          </button>
-          <button className="text-button" onClick={onExport}>
-            <ArrowDownToLine size={16} /> Export data
-          </button>
         </div>
       </div>
 

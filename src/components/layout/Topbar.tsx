@@ -2,7 +2,7 @@ import { ChevronRight, CircleHelp, Menu } from "lucide-react";
 import React from "react";
 
 interface TopbarProps {
-  view: "overview" | "calendar" | "categories";
+  view: "overview" | "calendar" | "categories" | "backup";
   onMenuClick: () => void;
   onHelp: (message: string) => void;
 }
@@ -11,12 +11,14 @@ const viewLabels: Record<string, string> = {
   overview: "Overview",
   calendar: "Calendar",
   categories: "Categories",
+  backup: "Backup",
 };
 
 const viewSections: Record<string, string> = {
   overview: "Workspace",
   calendar: "Workspace",
   categories: "Manage",
+  backup: "Manage",
 };
 
 const helpMessages: Record<string, string> = {
@@ -26,6 +28,8 @@ const helpMessages: Record<string, string> = {
     "Select a date or record in the calendar to review its renewal or expiry details.",
   categories:
     "Create categories and define custom fields. Those fields can be filled in when you add a record.",
+  backup:
+    "Export your records for safekeeping or import a previous Renewora backup. Recent activity appears in file history.",
 };
 
 export default function Topbar({ view, onMenuClick, onHelp }: TopbarProps) {

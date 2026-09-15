@@ -30,6 +30,7 @@ import RecordDetails from "./components/modals/RecordDetails";
 import CategoryModal from "./components/modals/CategoryModal";
 import ConfirmDialog from "./components/modals/ConfirmDialog";
 import Toast from "./components/shared/Toast";
+import BackupView, { type BackupHistoryEntry } from "./components/backup/BackupView";
 
 /* ── Helpers ── */
 const dateOnly = new Date().toISOString().slice(0, 10);
@@ -46,7 +47,7 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
-  const [view, setView] = useState<"overview" | "calendar" | "categories">("overview");
+  const [view, setView] = useState<"overview" | "calendar" | "categories" | "backup">("overview");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Subscription | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -57,6 +58,15 @@ export default function App() {
   const [calendarDate, setCalendarDate] = useState(() => new Date());
   const [fileRef, setFileRef] = useState<HTMLInputElement | null>(null);
   const [details, setDetails] = useState<Subscription | null>(null);
+  const [backupHistory, setBackupHistory] = useState<BackupHistoryEntry[]>(() => {
+    try {
+      const saved = localStorage.getItem("renewora-backup-history");
+      const parsed: unknown = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
   const [confirmDialog, setConfirmDialog] = useState<{
     title: string;
     message: string;
@@ -75,6 +85,10 @@ export default function App() {
       })
       .catch(() => setToast("Could not load local data"));
   }, []);
+
+  useEffect(() => {
+    localStorage.setItem("renewora-backup-history", JSON.stringify(backupHistory));
+  }, [backupHistory]);
 
   useEffect(() => {
     if (!toast) return;
@@ -117,6 +131,14 @@ export default function App() {
 
   /* ── Handlers ── */
   const exportData = () => {
+    const fileName = `renewora-backup-${dateOnly}.json`;
+    const historyEntry: BackupHistoryEntry = {
+      id: crypto.randomUUID(),
+      type: "export",
+      fileName,
+      date: new Date().toISOString(),
+      recordCount: subscriptions.length,
+    };
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(createBackup(subscriptions), null, 2)], {
         type: "application/json",
@@ -124,9 +146,13 @@ export default function App() {
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = `renewora-backup-${dateOnly}.json`;
+    a.download = fileName;
     a.click();
     URL.revokeObjectURL(url);
+    setBackupHistory((current) => [
+      historyEntry,
+      ...current,
+    ].slice(0, 20));
     setToast("Backup exported");
   };
 
@@ -165,6 +191,17 @@ export default function App() {
       setSubscriptions(
         merged.sort((a, b) => a.renewalDate.localeCompare(b.renewalDate))
       );
+      const historyEntry: BackupHistoryEntry = {
+        id: crypto.randomUUID(),
+        type: "import",
+        fileName: file.name,
+        date: new Date().toISOString(),
+        recordCount: incoming.length,
+      };
+      setBackupHistory((current) => [
+        historyEntry,
+        ...current,
+      ].slice(0, 20));
       setToast(
         `${incoming.length} record${incoming.length === 1 ? "" : "s"} imported`
       );
@@ -213,7 +250,7 @@ export default function App() {
     setModalOpen(true);
   };
 
-  const navigate = (next: "overview" | "calendar" | "categories") => {
+  const navigate = (next: "overview" | "calendar" | "categories" | "backup") => {
     setView(next);
     setMobileNav(false);
   };
@@ -251,8 +288,6 @@ export default function App() {
         view={view}
         mobileNav={mobileNav}
         onNavigate={navigate}
-        onImport={() => fileRef?.click()}
-        onExport={exportData}
       />
 
       {mobileNav && (
@@ -291,6 +326,12 @@ export default function App() {
             }}
             onDelete={removeCategory}
           />
+        ) : view === "backup" ? (
+          <BackupView
+            history={backupHistory}
+            onImport={() => fileRef?.click()}
+            onExport={exportData}
+          />
         ) : (
           <Overview
             categories={categories}
@@ -311,8 +352,6 @@ export default function App() {
             }}
             onView={setDetails}
             onDelete={remove}
-            onExport={exportData}
-            onImport={() => fileRef?.click()}
           />
         )}
       </main>

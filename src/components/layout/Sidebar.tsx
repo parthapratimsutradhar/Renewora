@@ -1,6 +1,5 @@
 import {
-  ArrowDownToLine,
-  ArrowUpFromLine,
+  ArchiveRestore,
   CalendarDays,
   Cloud,
   FolderCog,
@@ -9,19 +8,15 @@ import {
 import React from "react";
 
 interface SidebarProps {
-  view: "overview" | "calendar" | "categories";
+  view: "overview" | "calendar" | "categories" | "backup";
   mobileNav: boolean;
-  onNavigate: (view: "overview" | "calendar" | "categories") => void;
-  onImport: () => void;
-  onExport: () => void;
+  onNavigate: (view: "overview" | "calendar" | "categories" | "backup") => void;
 }
 
 export default function Sidebar({
   view,
   mobileNav,
   onNavigate,
-  onImport,
-  onExport,
 }: SidebarProps) {
   return (
     <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
@@ -57,11 +52,11 @@ export default function Sidebar({
         >
           <FolderCog size={18} /> Categories
         </button>
-        <button className="nav-item" onClick={onImport}>
-          <ArrowUpFromLine size={18} /> Import Backup
-        </button>
-        <button className="nav-item" onClick={onExport}>
-          <ArrowDownToLine size={18} /> Export Backup
+        <button
+          className={`nav-item ${view === "backup" ? "active" : ""}`}
+          onClick={() => onNavigate("backup")}
+        >
+          <ArchiveRestore size={18} /> Backup
         </button>
       </nav>
 
