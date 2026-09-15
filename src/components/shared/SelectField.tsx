@@ -8,6 +8,7 @@ interface SelectFieldProps {
   onChange: (value: string) => void;
   "aria-label": string;
   error?: string;
+  menuClassName?: string;
 }
 
 export default function SelectField({
@@ -17,6 +18,7 @@ export default function SelectField({
   onChange,
   "aria-label": ariaLabel,
   error,
+  menuClassName,
 }: SelectFieldProps) {
   const [open, setOpen] = useState(false);
   const selectRef = useRef<HTMLDivElement>(null);
@@ -47,7 +49,11 @@ export default function SelectField({
         <ChevronDown size={16} aria-hidden="true" />
       </button>
       {open && (
-        <div className="custom-select-menu" role="listbox" aria-label={ariaLabel}>
+        <div
+          className={`custom-select-menu ${menuClassName ?? ""}`}
+          role="listbox"
+          aria-label={ariaLabel}
+        >
           {placeholder && (
             <button
               type="button"

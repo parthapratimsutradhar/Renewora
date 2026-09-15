@@ -289,6 +289,7 @@ export default function SubscriptionModal({
                 label: category.name,
               }))}
               onChange={selectCategory}
+              menuClassName="category-select-menu"
               error={errors.category}
             />
           </div>
@@ -340,33 +341,35 @@ export default function SubscriptionModal({
           </div>
         </div>
 
-        {form.customFields.length === 0 ? (
-          <p className="field-empty">
-            {selectedCategory
-              ? "No custom fields for this category."
-              : "Select a category to continue."}
-          </p>
-        ) : (
-          form.customFields.map((field) => (
-            <div className="extra-row record-field" key={field.id}>
-              <label>
-                {field.label}
-                <input
-                  placeholder={`Enter ${field.label.toLowerCase()}`}
-                  value={field.value}
-                  onChange={(e) =>
-                    setForm((cur) => ({
-                      ...cur,
-                      customFields: cur.customFields.map((f) =>
-                        f.id === field.id ? { ...f, value: e.target.value } : f
-                      ),
-                    }))
-                  }
-                />
-              </label>
-            </div>
-          ))
-        )}
+        <div className="record-fields-scroll">
+          {form.customFields.length === 0 ? (
+            <p className="field-empty">
+              {selectedCategory
+                ? "No custom fields for this category."
+                : "Select a category to continue."}
+            </p>
+          ) : (
+            form.customFields.map((field) => (
+              <div className="extra-row record-field" key={field.id}>
+                <label>
+                  {field.label}
+                  <input
+                    placeholder={`Enter ${field.label.toLowerCase()}`}
+                    value={field.value}
+                    onChange={(e) =>
+                      setForm((cur) => ({
+                        ...cur,
+                        customFields: cur.customFields.map((f) =>
+                          f.id === field.id ? { ...f, value: e.target.value } : f
+                        ),
+                      }))
+                    }
+                  />
+                </label>
+              </div>
+            ))
+          )}
+        </div>
 
         {/* Actions */}
         <div className="modal-actions">

@@ -63,17 +63,19 @@ export default function RecordDetails({ item, categories, onClose, onSave }: Rec
         </div>
 
         {/* Fields */}
-        <div className="details-fields">
-          {item.customFields.length === 0 ? (
-            <p className="field-empty">No custom fields recorded.</p>
-          ) : (
-            item.customFields.map((field) => (
-              <div key={field.id}>
-                <span>{field.label}</span>
-                <strong>{field.value || "—"}</strong>
-              </div>
-            ))
-          )}
+        <div className="details-fields-scroll">
+          <div className="details-fields">
+            {item.customFields.length === 0 ? (
+              <p className="field-empty">No custom fields recorded.</p>
+            ) : (
+              item.customFields.map((field) => (
+                <div key={field.id}>
+                  <span>{field.label}</span>
+                  <strong>{field.value || "—"}</strong>
+                </div>
+              ))
+            )}
+          </div>
         </div>
 
         <div className="details-row-settings">

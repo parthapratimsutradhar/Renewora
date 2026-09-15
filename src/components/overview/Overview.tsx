@@ -152,6 +152,7 @@ export default function Overview({
                 label: category.name,
               })),
             ]}
+            menuClassName="category-filter-menu"
           />
         </div>
       </div>

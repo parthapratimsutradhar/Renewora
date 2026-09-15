@@ -849,7 +849,7 @@ button {
 
 .modal {
   width: min(640px, 100%);
-  max-height: 90vh;
+  max-height: calc(100vh - 40px);
   overflow: auto;
   background: #111b2e;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -1070,6 +1070,18 @@ button {
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
 }
 
+.category-select-menu {
+  max-height: min(220px, 32vh);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.category-filter-menu {
+  max-height: min(220px, 32vh);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
 .custom-select-option {
   width: 100%;
   display: block;
@@ -1080,6 +1092,9 @@ button {
   padding: 10px;
   text-align: left;
   font-size: 0.8125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .custom-select-option:hover,
@@ -1314,14 +1329,38 @@ button {
   margin-top: 0;
 }
 
+.record-fields-scroll,
+.details-fields-scroll {
+  max-height: min(38vh, 360px);
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-gutter: stable;
+}
+
+.record-fields-scroll {
+  margin-top: 2px;
+}
+
+.details-fields-scroll {
+  margin-top: 20px;
+}
+
+.details-fields-scroll .details-fields {
+  margin-top: 0;
+}
+
 /* ===== MODAL ACTIONS ===== */
 .modal-actions {
+  position: sticky;
+  bottom: -32px;
+  z-index: 1;
+  background: #111b2e;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
-  margin-top: 28px;
-  padding-top: 20px;
+  margin: 28px -32px -32px;
+  padding: 20px 32px 32px;
 }
 
 /* ===== DETAILS MODAL ===== */
@@ -1403,6 +1442,10 @@ button {
   display: grid;
   gap: 8px;
   margin-top: 14px;
+  max-height: min(30vh, 240px);
+  overflow-y: auto;
+  padding: 2px 4px 2px 0;
+  scrollbar-gutter: stable;
 }
 
 .details-field-option {
@@ -1852,6 +1895,12 @@ button {
   .modal {
     padding: 24px 20px;
     border-radius: 16px;
+  }
+
+  .modal-actions {
+    bottom: -24px;
+    margin: 24px -20px -24px;
+    padding: 16px 20px 24px;
   }
 
   .form-grid {
