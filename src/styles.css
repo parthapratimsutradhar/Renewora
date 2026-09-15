@@ -1065,11 +1065,38 @@ button {
   margin-bottom: 24px;
 }
 
-.calendar-toolbar h2 {
+.calendar-month-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.calendar-month-heading h2 {
   margin: 0;
   color: #f1f5f9;
   font-weight: 700;
   font-size: 1.25rem;
+}
+
+.calendar-today-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #a78bfa;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.calendar-navigation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.calendar-today-button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .calendar-weekdays,
@@ -1113,6 +1140,29 @@ button {
   color: #64748b;
   font-size: 0.75rem;
   margin-bottom: 8px;
+}
+
+.calendar-day-today {
+  background: rgba(139, 92, 246, 0.1);
+  box-shadow: inset 0 0 0 2px rgba(167, 139, 250, 0.8);
+}
+
+.calendar-day-today:hover {
+  background: rgba(139, 92, 246, 0.16);
+}
+
+.calendar-day-today strong {
+  color: #f1f5f9;
+}
+
+.calendar-day-today-label {
+  display: block;
+  margin-top: 3px;
+  color: #a78bfa;
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
 }
 
 .calendar-day-empty {
@@ -1352,6 +1402,21 @@ button {
     max-width: 100%;
   }
 
+  .calendar-toolbar {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .calendar-month-heading {
+    order: -1;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .calendar-navigation {
+    margin-left: auto;
+  }
+
   .subscription-list {
     border-radius: 14px;
   }
@@ -1425,6 +1490,20 @@ button {
 
   .calendar-card {
     padding: 14px;
+  }
+
+  .calendar-today-label {
+    display: none;
+  }
+
+  .calendar-navigation {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .calendar-navigation .secondary-button {
+    flex: 1;
+    justify-content: center;
   }
 
   .calendar-day {

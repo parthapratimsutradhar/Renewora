@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import React from "react";
 import type { Subscription } from "../../types";
 
@@ -19,6 +19,11 @@ export default function CalendarView({
 }: CalendarViewProps) {
   const year = calendarDate.getFullYear();
   const month = calendarDate.getMonth();
+  const today = new Date();
+  const todayYear = today.getFullYear();
+  const todayMonth = today.getMonth();
+  const todayDate = today.getDate();
+  const isCurrentMonth = year === todayYear && month === todayMonth;
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const monthLabel = new Intl.DateTimeFormat("en-US", {
@@ -29,6 +34,11 @@ export default function CalendarView({
     ...Array(firstDay).fill(null),
     ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
   ];
+  const todayLabel = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(today);
 
   return (
     <section className="content">
@@ -53,17 +63,33 @@ export default function CalendarView({
         <div className="calendar-toolbar">
           <button
             className="secondary-button"
+            aria-label="Go to previous month"
             onClick={() => setCalendarDate(new Date(year, month - 1, 1))}
           >
             <ChevronLeft size={16} /> Previous
           </button>
-          <h2>{monthLabel}</h2>
-          <button
-            className="secondary-button"
-            onClick={() => setCalendarDate(new Date(year, month + 1, 1))}
-          >
-            Next <ChevronRight size={16} />
-          </button>
+          <div className="calendar-month-heading">
+            <h2>{monthLabel}</h2>
+            <span className="calendar-today-label">
+              <CalendarDays size={14} /> Today: {todayLabel}
+            </span>
+          </div>
+          <div className="calendar-navigation">
+            <button
+              className="secondary-button calendar-today-button"
+              onClick={() => setCalendarDate(new Date(todayYear, todayMonth, 1))}
+              disabled={isCurrentMonth}
+            >
+              Today
+            </button>
+            <button
+              className="secondary-button"
+              aria-label="Go to next month"
+              onClick={() => setCalendarDate(new Date(year, month + 1, 1))}
+            >
+              Next <ChevronRight size={16} />
+            </button>
+          </div>
         </div>
 
         <div className="calendar-weekdays">
@@ -81,12 +107,20 @@ export default function CalendarView({
 
             return (
               <div
-                className={`calendar-day ${day ? "" : "calendar-day-empty"}`}
+                className={`calendar-day ${day ? "" : "calendar-day-empty"} ${
+                  day && isCurrentMonth && day === todayDate ? "calendar-day-today" : ""
+                }`}
+                aria-current={day && isCurrentMonth && day === todayDate ? "date" : undefined}
                 key={`${date}-${index}`}
               >
                 {day && (
                   <>
-                    <strong>{day}</strong>
+                    <strong>
+                      {day}
+                      {isCurrentMonth && day === todayDate && (
+                        <span className="calendar-day-today-label">Today</span>
+                      )}
+                    </strong>
                     {events.map((item) => (
                       <button
                         className={`calendar-event ${item.eventType}`}
