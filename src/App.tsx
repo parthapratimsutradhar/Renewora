@@ -28,6 +28,7 @@ import CategoryManagement from "./components/categories/CategoryManagement";
 import SubscriptionModal from "./components/modals/SubscriptionModal";
 import RecordDetails from "./components/modals/RecordDetails";
 import CategoryModal from "./components/modals/CategoryModal";
+import ConfirmDialog from "./components/modals/ConfirmDialog";
 import Toast from "./components/shared/Toast";
 
 /* ── Helpers ── */
@@ -55,6 +56,11 @@ export default function App() {
   const [calendarDate, setCalendarDate] = useState(() => new Date());
   const [fileRef, setFileRef] = useState<HTMLInputElement | null>(null);
   const [details, setDetails] = useState<Subscription | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<{
+    title: string;
+    message: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
 
   /* ── Effects ── */
   useEffect(() => {
@@ -163,10 +169,16 @@ export default function App() {
   };
 
   const remove = async (item: Subscription) => {
-    if (!window.confirm(`Delete ${item.name}?`)) return;
-    await deleteSubscription(item.id);
-    setSubscriptions((cur) => cur.filter((s) => s.id !== item.id));
-    setToast(`${item.name} deleted`);
+    setConfirmDialog({
+      title: "Delete record?",
+      message: `Delete ${item.name}? This action cannot be undone.`,
+      onConfirm: async () => {
+        await deleteSubscription(item.id);
+        setSubscriptions((cur) => cur.filter((s) => s.id !== item.id));
+        setConfirmDialog(null);
+        setToast(`${item.name} deleted`);
+      },
+    });
   };
 
   const save = async (data: Subscription) => {
@@ -206,15 +218,16 @@ export default function App() {
   };
 
   const removeCategory = async (category: Category) => {
-    if (
-      !window.confirm(
-        `Delete ${category.name}? Records using it will be kept.`
-      )
-    )
-      return;
-    await deleteCategory(category.id);
-    setCategories((cur) => cur.filter((c) => c.id !== category.id));
-    setToast(`${category.name} deleted`);
+    setConfirmDialog({
+      title: "Delete category?",
+      message: `Delete ${category.name}? Records using it will be kept.`,
+      onConfirm: async () => {
+        await deleteCategory(category.id);
+        setCategories((cur) => cur.filter((c) => c.id !== category.id));
+        setConfirmDialog(null);
+        setToast(`${category.name} deleted`);
+      },
+    });
   };
 
   /* ── Render ── */
@@ -322,6 +335,15 @@ export default function App() {
           initial={editingCategory}
           onClose={() => setCategoryModalOpen(false)}
           onSave={saveCategoryData}
+        />
+      )}
+
+      {confirmDialog && (
+        <ConfirmDialog
+          title={confirmDialog.title}
+          message={confirmDialog.message}
+          onClose={() => setConfirmDialog(null)}
+          onConfirm={confirmDialog.onConfirm}
         />
       )}
 

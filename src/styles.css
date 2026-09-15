@@ -840,6 +840,75 @@ button {
   animation: scaleIn 0.2s ease-out;
 }
 
+.confirm-dialog {
+  width: min(460px, 100%);
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  background: #111b2e;
+  border: 1px solid rgba(251, 113, 133, 0.2);
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  animation: scaleIn 0.2s ease-out;
+}
+
+.confirm-dialog-icon {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  color: #fb7185;
+  background: rgba(251, 113, 133, 0.12);
+  border-radius: 12px;
+}
+
+.confirm-dialog-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.confirm-dialog .modal-header {
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.confirm-dialog .modal-header h2 {
+  font-size: 1.125rem;
+}
+
+.confirm-dialog p {
+  color: #94a3b8;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.danger-button {
+  border: 0;
+  background: #e11d48;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.danger-button:hover {
+  background: #f43f5e;
+}
+
+.danger-button:disabled,
+.confirm-dialog .close-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .modal-header {
   display: flex;
   justify-content: space-between;
@@ -916,7 +985,26 @@ button {
 }
 
 .form-grid select {
-  appearance: auto;
+  appearance: none;
+  padding-right: 38px;
+}
+
+.select-wrapper {
+  position: relative;
+  display: block;
+}
+
+.select-wrapper select {
+  display: block;
+}
+
+.select-wrapper svg {
+  position: absolute;
+  top: 50%;
+  right: 13px;
+  color: #94a3b8;
+  pointer-events: none;
+  transform: translateY(-50%);
 }
 
 .form-grid select option {

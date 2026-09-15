@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import React, { useState } from "react";
 import type { Category, EventType, Subscription } from "../../types";
 import { emptySubscription } from "../../types";
@@ -114,19 +114,22 @@ export default function SubscriptionModal({
         <div className="form-grid">
           <label>
             Category
-            <select
-              required
-              autoFocus
-              value={form.category}
-              onChange={(e) => selectCategory(e.target.value)}
-            >
-              <option value="">Select a category</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            <span className="select-wrapper">
+              <select
+                required
+                autoFocus
+                value={form.category}
+                onChange={(e) => selectCategory(e.target.value)}
+              >
+                <option value="">Select a category</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={16} aria-hidden="true" />
+            </span>
           </label>
           <label>
             Date
@@ -141,18 +144,21 @@ export default function SubscriptionModal({
           </label>
           <label>
             Event type
-            <select
-              value={form.eventType}
-              onChange={(e) =>
-                setForm((cur) => ({
-                  ...cur,
-                  eventType: e.target.value as EventType,
-                }))
-              }
-            >
-              <option value="renewal">Renewal</option>
-              <option value="expiry">Expiry</option>
-            </select>
+            <span className="select-wrapper">
+              <select
+                value={form.eventType}
+                onChange={(e) =>
+                  setForm((cur) => ({
+                    ...cur,
+                    eventType: e.target.value as EventType,
+                  }))
+                }
+              >
+                <option value="renewal">Renewal</option>
+                <option value="expiry">Expiry</option>
+              </select>
+              <ChevronDown size={16} aria-hidden="true" />
+            </span>
           </label>
         </div>
 
