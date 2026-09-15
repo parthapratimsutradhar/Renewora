@@ -569,6 +569,21 @@ button {
   font-weight: 700;
 }
 
+.category-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.category-filter .custom-select {
+  min-width: 160px;
+  flex: 1;
+}
+
 /* ===== SUBSCRIPTION LIST ===== */
 .subscription-list {
   border: 1px solid rgba(255, 255, 255, 0.06);
@@ -950,6 +965,7 @@ button {
 }
 
 .form-grid label,
+.form-grid .form-field,
 .extra-row input,
 .modal > label {
   display: grid;
@@ -986,6 +1002,10 @@ button {
   box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
 }
 
+.modal > label input.has-error {
+  border-color: rgba(251, 113, 133, 0.65);
+}
+
 .custom-select {
   position: relative;
   display: block;
@@ -1019,6 +1039,19 @@ button {
   border-color: rgba(139, 92, 246, 0.5);
   background: rgba(255, 255, 255, 0.06);
   box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+}
+
+.custom-select-trigger.has-error,
+.custom-date-trigger.has-error {
+  border-color: rgba(251, 113, 133, 0.65);
+}
+
+.field-error {
+  display: block;
+  margin-top: 7px;
+  color: #fb7185;
+  font-size: 0.6875rem;
+  font-weight: 600;
 }
 
 .custom-select-menu {
@@ -1688,6 +1721,16 @@ button {
   .toolbar {
     flex-wrap: wrap;
     gap: 10px;
+  }
+
+  .category-filter {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .category-filter select {
+    flex: 1;
+    min-width: 0;
   }
 
   .search-box {

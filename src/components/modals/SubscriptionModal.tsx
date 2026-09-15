@@ -1,13 +1,13 @@
 import {
   CalendarDays,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   X,
 } from "lucide-react";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { Category, EventType, Subscription } from "../../types";
 import { emptySubscription } from "../../types";
+import SelectField from "../shared/SelectField";
 
 interface SubscriptionModalProps {
   initial: Subscription | null;
@@ -16,17 +16,10 @@ interface SubscriptionModalProps {
   onSave: (data: Subscription) => Promise<void>;
 }
 
-interface SelectFieldProps {
-  value: string;
-  placeholder?: string;
-  options: { value: string; label: string }[];
-  onChange: (value: string) => void;
-  "aria-label": string;
-}
-
 interface DatePickerProps {
   value: string;
   onChange: (value: string) => void;
+  error?: string;
 }
 
 const toDateParts = (value: string) => {
@@ -45,9 +38,10 @@ const formatDateValue = (value: string) =>
       }).format(new Date(`${value}T12:00:00`))
     : "Select a date";
 
-function DatePicker({ value, onChange }: DatePickerProps) {
+function DatePicker({ value, onChange, error }: DatePickerProps) {
   const initial = toDateParts(value);
   const [open, setOpen] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
   const [visibleMonth, setVisibleMonth] = useState(
     new Date(initial.year, initial.month, 1)
   );
@@ -63,6 +57,15 @@ function DatePicker({ value, onChange }: DatePickerProps) {
     ...Array(firstDay).fill(null),
     ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
   ];
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (!pickerRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
+  }, [open]);
 
   const selectDate = (day: number) => {
     onChange(
@@ -82,10 +85,12 @@ function DatePicker({ value, onChange }: DatePickerProps) {
   };
 
   return (
-    <div className="custom-date-picker">
+    <div className="custom-date-picker" ref={pickerRef}>
       <button
         type="button"
-        className={`custom-date-trigger ${!value ? "placeholder" : ""}`}
+        className={`custom-date-trigger ${!value ? "placeholder" : ""} ${
+          error ? "has-error" : ""
+        }`}
         aria-label="Renewal or expiry date"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -156,68 +161,7 @@ function DatePicker({ value, onChange }: DatePickerProps) {
           </button>
         </div>
       )}
-    </div>
-  );
-}
-
-function SelectField({
-  value,
-  placeholder,
-  options,
-  onChange,
-  "aria-label": ariaLabel,
-}: SelectFieldProps) {
-  const [open, setOpen] = useState(false);
-  const selected = options.find((option) => option.value === value);
-
-  return (
-    <div className="custom-select">
-      <button
-        type="button"
-        className={`custom-select-trigger ${!selected ? "placeholder" : ""}`}
-        aria-label={ariaLabel}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-      >
-        {selected?.label ?? placeholder}
-        <ChevronDown size={16} aria-hidden="true" />
-      </button>
-      {open && (
-        <div className="custom-select-menu" role="listbox" aria-label={ariaLabel}>
-          {placeholder && (
-            <button
-              type="button"
-              className={`custom-select-option ${!selected ? "selected" : ""}`}
-              role="option"
-              aria-selected={!selected}
-              onClick={() => {
-                onChange("");
-                setOpen(false);
-              }}
-            >
-              {placeholder}
-            </button>
-          )}
-          {options.map((option) => (
-            <button
-              type="button"
-              className={`custom-select-option ${
-                option.value === value ? "selected" : ""
-              }`}
-              role="option"
-              aria-selected={option.value === value}
-              key={option.value}
-              onClick={() => {
-                onChange(option.value);
-                setOpen(false);
-              }}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {error && <span className="field-error">{error}</span>}
     </div>
   );
 }
@@ -266,6 +210,10 @@ export default function SubscriptionModal({
   });
 
   const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<{
+    category?: string;
+    renewalDate?: string;
+  }>({});
   const selectedCategory = categories.find((c) => c.id === form.category);
   const fieldsAreDefined = Boolean(selectedCategory);
 
@@ -284,11 +232,17 @@ export default function SubscriptionModal({
           })
         : current.customFields,
     }));
+    setErrors((current) => ({ ...current, category: undefined }));
   };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!form.category || !form.renewalDate) return;
+    const nextErrors = {
+      category: form.category ? undefined : "Choose a category to continue.",
+      renewalDate: form.renewalDate ? undefined : "Choose a date to continue.",
+    };
+    setErrors(nextErrors);
+    if (nextErrors.category || nextErrors.renewalDate) return;
     setSaving(true);
     try {
       await onSave({
@@ -324,7 +278,7 @@ export default function SubscriptionModal({
 
         {/* Form Fields */}
         <div className="form-grid">
-          <label>
+          <div className="form-field">
             Category
             <SelectField
               value={form.category}
@@ -335,18 +289,23 @@ export default function SubscriptionModal({
                 label: category.name,
               }))}
               onChange={selectCategory}
+              error={errors.category}
             />
-          </label>
-          <label>
+          </div>
+          <div className="form-field">
             Date
             <DatePicker
               value={form.renewalDate}
               onChange={(value) =>
-                setForm((cur) => ({ ...cur, renewalDate: value }))
+                {
+                  setForm((cur) => ({ ...cur, renewalDate: value }));
+                  setErrors((current) => ({ ...current, renewalDate: undefined }));
+                }
               }
+              error={errors.renewalDate}
             />
-          </label>
-          <label>
+          </div>
+          <div className="form-field">
             Event type
             <SelectField
               value={form.eventType}
@@ -362,7 +321,7 @@ export default function SubscriptionModal({
                 }))
               }
             />
-          </label>
+          </div>
         </div>
 
         {/* Custom Fields */}

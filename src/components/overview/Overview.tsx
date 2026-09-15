@@ -3,6 +3,7 @@ import React from "react";
 import type { Category, Filter, Subscription } from "../../types";
 import StatCard from "./StatCard";
 import SubscriptionRow from "./SubscriptionRow";
+import SelectField from "../shared/SelectField";
 
 interface OverviewProps {
   categories: Category[];
@@ -12,6 +13,8 @@ interface OverviewProps {
   setQuery: (value: string) => void;
   filter: Filter;
   setFilter: (value: Filter) => void;
+  categoryFilter: string;
+  setCategoryFilter: (value: string) => void;
   upcoming: Subscription[];
   overdue: Subscription[];
   onAdd: () => void;
@@ -30,6 +33,8 @@ export default function Overview({
   setQuery,
   filter,
   setFilter,
+  categoryFilter,
+  setCategoryFilter,
   upcoming,
   overdue,
   onAdd,
@@ -133,6 +138,21 @@ export default function Overview({
               {f === "all" && <span>{subscriptions.length}</span>}
             </button>
           ))}
+        </div>
+        <div className="category-filter">
+          <span>Category</span>
+          <SelectField
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+            aria-label="Filter records by category"
+            options={[
+              { value: "all", label: "All categories" },
+              ...categories.map((category) => ({
+                value: category.id,
+                label: category.name,
+              })),
+            ]}
+          />
         </div>
       </div>
 

@@ -18,6 +18,7 @@ export default function CategoryModal({
     () => initial?.customFields.map((f) => ({ ...f })) ?? []
   );
   const [saving, setSaving] = useState(false);
+  const [nameError, setNameError] = useState("");
 
   const updateField = (id: string, label: string) =>
     setCustomFields((cur) =>
@@ -26,7 +27,11 @@ export default function CategoryModal({
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      setNameError("Enter a category name to continue.");
+      return;
+    }
+    setNameError("");
     setSaving(true);
     try {
       await onSave({
@@ -65,11 +70,15 @@ export default function CategoryModal({
           Category name
           <input
             autoFocus
-            required
+            className={nameError ? "has-error" : ""}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (e.target.value.trim()) setNameError("");
+            }}
             placeholder="e.g. Travel, Work, Insurance"
           />
+          {nameError && <span className="field-error">{nameError}</span>}
         </label>
 
         {/* Custom Fields */}

@@ -45,6 +45,7 @@ export default function App() {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [view, setView] = useState<"overview" | "calendar" | "categories">("overview");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Subscription | null>(null);
@@ -105,9 +106,13 @@ export default function App() {
           filter === "all" ||
           (filter === "upcoming" && rem >= 0 && rem <= 30) ||
           (filter === "overdue" && rem < 0);
-        return matchesQuery && matchesFilter;
+        const matchesCategory =
+          categoryFilter === "all" ||
+          item.category === categoryFilter ||
+          catName === categoryFilter;
+        return matchesQuery && matchesFilter && matchesCategory;
       }),
-    [categories, filter, query, subscriptions]
+    [categories, categoryFilter, filter, query, subscriptions]
   );
 
   /* ── Handlers ── */
@@ -288,6 +293,8 @@ export default function App() {
             setQuery={setQuery}
             filter={filter}
             setFilter={setFilter}
+            categoryFilter={categoryFilter}
+            setCategoryFilter={setCategoryFilter}
             upcoming={upcoming}
             overdue={overdue}
             onAdd={openCreate}
