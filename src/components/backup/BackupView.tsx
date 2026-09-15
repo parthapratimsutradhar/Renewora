@@ -55,7 +55,7 @@ export default function BackupView({ history, onImport, onExport }: BackupViewPr
             <h2>Import backup</h2>
             <p>Restore records from a Renewora backup file on your device.</p>
           </div>
-          <button className="secondary-button" onClick={onImport}>
+          <button className="primary-button backup-import-button" onClick={onImport}>
             <ArrowUpFromLine size={16} /> Import data
           </button>
         </article>
@@ -84,9 +84,12 @@ export default function BackupView({ history, onImport, onExport }: BackupViewPr
                 <div className="backup-history-info">
                   <strong>{entry.fileName}</strong>
                   <span>
-                    {entry.type === "export" ? "Exported" : "Imported"} · {formatDate(entry.date)}
+                    {formatDate(entry.date)}
                   </span>
                 </div>
+                <span className={`backup-history-tag ${entry.type}`}>
+                  {entry.type === "export" ? "Export" : "Import"}
+                </span>
                 {entry.recordCount !== undefined && (
                   <span className="backup-history-count">
                     {entry.recordCount} record{entry.recordCount === 1 ? "" : "s"}

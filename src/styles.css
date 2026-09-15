@@ -860,6 +860,31 @@ button {
   margin-top: 4px;
 }
 
+.backup-import-button {
+  border: 0;
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(139, 92, 246, 0.3);
+}
+
+.backup-import-button:hover {
+  border-color: transparent;
+  background: linear-gradient(135deg, #a78bfa, #8b5cf6);
+  color: #fff;
+  box-shadow: 0 6px 28px rgba(139, 92, 246, 0.4);
+  transform: translateY(-1px);
+}
+
+.backup-action-card:first-child .primary-button {
+  background: linear-gradient(135deg, #10b981, #059669);
+  box-shadow: 0 4px 20px rgba(16, 185, 129, 0.3);
+}
+
+.backup-action-card:first-child .primary-button:hover {
+  background: linear-gradient(135deg, #34d399, #10b981);
+  box-shadow: 0 6px 28px rgba(16, 185, 129, 0.4);
+}
+
 .backup-history-card > .section-heading {
   margin-bottom: 18px;
 }
@@ -924,6 +949,25 @@ button {
 .backup-history-count {
   margin-left: auto;
   white-space: nowrap;
+}
+
+.backup-history-tag {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.backup-history-tag.export {
+  color: #67e8f9;
+  background: rgba(34, 211, 238, 0.12);
+}
+
+.backup-history-tag.import {
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, 0.14);
 }
 
 /* ===== FOOTER NOTE ===== */
