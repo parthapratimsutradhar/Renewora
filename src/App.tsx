@@ -267,9 +267,7 @@ export default function App() {
         <Topbar
           view={view}
           onMenuClick={() => setMobileNav(true)}
-          onHelp={() =>
-            setToast("Add records with your own category and custom fields.")
-          }
+          onHelp={(message) => setToast(message)}
         />
 
         {view === "calendar" ? (
