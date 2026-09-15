@@ -1653,6 +1653,12 @@ button {
   color: #94a3b8;
   font-size: 0.8125rem;
   cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.details-field-option:hover {
+  border-color: rgba(167, 139, 250, 0.35);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .details-field-option.selected {
@@ -1662,11 +1668,46 @@ button {
 }
 
 .details-field-option input {
-  accent-color: #8b5cf6;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.55);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.details-field-option input:checked {
+  border-color: #a78bfa;
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.14);
+}
+
+.details-field-option input:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
+}
+
+.details-field-option input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .details-field-option svg {
   margin-left: auto;
+}
+
+.details-field-option > span {
+  cursor: pointer;
+}
+
+.details-field-option.unavailable,
+.details-field-option.unavailable > span {
+  cursor: not-allowed;
 }
 
 /* ===== CALENDAR ===== */

@@ -89,8 +89,14 @@ export default function RecordDetails({ item, categories, onClose, onSave }: Rec
             ) : (
               item.customFields.map((field) => {
                 const selected = visibleFieldIds.includes(field.id);
+                const unavailable = !selected && visibleFieldIds.length >= 2;
                 return (
-                  <label className={`details-field-option ${selected ? "selected" : ""}`} key={field.id}>
+                  <label
+                    className={`details-field-option ${selected ? "selected" : ""} ${
+                      unavailable ? "unavailable" : ""
+                    }`}
+                    key={field.id}
+                  >
                     <input
                       type="checkbox"
                       checked={selected}
