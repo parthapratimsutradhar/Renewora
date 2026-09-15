@@ -103,31 +103,33 @@ export default function CategoryModal({
           </button>
         </div>
 
-        {customFields.length === 0 ? (
-          <p className="field-empty">No custom fields yet.</p>
-        ) : (
-          customFields.map((field) => (
-            <div className="extra-row" key={field.id}>
-              <input
-                aria-label="Field name"
-                placeholder="Field name"
-                value={field.label}
-                onChange={(e) => updateField(field.id, e.target.value)}
-              />
-              <button
-                type="button"
-                onClick={() =>
-                  setCustomFields((cur) =>
-                    cur.filter((f) => f.id !== field.id)
-                  )
-                }
-                aria-label={`Remove ${field.label || "field"}`}
-              >
-                <Trash2 size={15} />
-              </button>
-            </div>
-          ))
-        )}
+        <div className="category-custom-fields-scroll">
+          {customFields.length === 0 ? (
+            <p className="field-empty">No custom fields yet.</p>
+          ) : (
+            customFields.map((field) => (
+              <div className="extra-row" key={field.id}>
+                <input
+                  aria-label="Field name"
+                  placeholder="Field name"
+                  value={field.label}
+                  onChange={(e) => updateField(field.id, e.target.value)}
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCustomFields((cur) =>
+                      cur.filter((f) => f.id !== field.id)
+                    )
+                  }
+                  aria-label={`Remove ${field.label || "field"}`}
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
 
         {/* Actions */}
         <div className="modal-actions">

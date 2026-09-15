@@ -1307,6 +1307,22 @@ button {
   color: #fb7185;
 }
 
+.category-custom-fields-scroll {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-height: min(34vh, 280px);
+  overflow-y: auto;
+  padding: 2px 4px 2px 0;
+  scrollbar-gutter: stable;
+}
+
+.category-custom-fields-scroll .extra-row {
+  grid-template-columns: minmax(0, 1fr) 30px;
+  gap: 6px;
+  margin-bottom: 0;
+}
+
 .field-empty {
   color: #475569;
   font-size: 0.875rem;
@@ -1910,6 +1926,10 @@ button {
 
   .extra-row {
     grid-template-columns: 1fr 1fr 30px;
+  }
+
+  .category-custom-fields-scroll {
+    grid-template-columns: 1fr;
   }
 
   .toast {
