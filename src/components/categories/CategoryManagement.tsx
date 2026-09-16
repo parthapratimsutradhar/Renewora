@@ -1,7 +1,10 @@
 import { FolderCog, Pencil, Plus, Trash2, X } from "lucide-react";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { Category } from "../../types";
 import CustomCheckbox from "../shared/CustomCheckbox";
+import Pagination from "../shared/Pagination";
+
+const PAGE_SIZE = 10;
 
 interface CategoryManagementProps {
   categories: Category[];
@@ -25,6 +28,16 @@ export default function CategoryManagement({
   onBulkDelete,
 }: CategoryManagementProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [currentPage, setCurrentPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(categories.length / PAGE_SIZE));
+  const visibleCategories = categories.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -124,7 +137,7 @@ export default function CategoryManagement({
             </button>
           </div>
         ) : (
-          categories.map((category, index) => {
+          visibleCategories.map((category, index) => {
             const isSelected = selectedIds.has(category.id);
             return (
               <article
@@ -144,7 +157,9 @@ export default function CategoryManagement({
                   />
                 </div>
 
-                <span className="account-serial">#{index + 1}</span>
+                <span className="account-serial">
+                  #{(currentPage - 1) * PAGE_SIZE + index + 1}
+                </span>
 
                 <div className={`service-icon ${colorFor(category.name)}`}>
                   {initials(category.name)}
@@ -185,6 +200,13 @@ export default function CategoryManagement({
           })
         )}
       </div>
+
+      <Pagination
+        currentPage={currentPage}
+        totalItems={categories.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setCurrentPage}
+      />
     </section>
   );
 }

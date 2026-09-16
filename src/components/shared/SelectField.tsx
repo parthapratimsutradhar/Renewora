@@ -76,7 +76,9 @@ export default function SelectField({
       </button>
       {open && (
         <div
-          className={`custom-select-menu ${menuClassName ?? ""}`}
+          className={`custom-select-menu ${searchable ? "searchable-menu" : ""} ${
+            menuClassName ?? ""
+          }`}
           role="listbox"
           aria-label={ariaLabel}
         >
@@ -95,47 +97,51 @@ export default function SelectField({
             </div>
           )}
 
-          {placeholder && !searchTerm && (
-            <button
-              type="button"
-              className={`custom-select-option ${!selected ? "selected" : ""}`}
-              role="option"
-              aria-selected={!selected}
-              onClick={() => {
-                onChange("");
-                setOpen(false);
-              }}
-            >
-              {placeholder}
-            </button>
-          )}
-
-          {filteredOptions.length === 0 ? (
-            <div className="select-empty-results">No matches found</div>
-          ) : (
-            filteredOptions.map((option) => (
+          <div className="select-options-list">
+            {placeholder && !searchTerm && (
               <button
                 type="button"
                 className={`custom-select-option ${
-                  option.value === value ? "selected" : ""
-                } ${option.disabled ? "disabled" : ""}`}
+                  !selected ? "selected" : ""
+                }`}
                 role="option"
-                aria-selected={option.value === value}
-                disabled={option.disabled}
-                key={option.value}
+                aria-selected={!selected}
                 onClick={() => {
-                  if (option.disabled) return;
-                  onChange(option.value);
+                  onChange("");
                   setOpen(false);
                 }}
               >
-                <span>{option.label}</span>
-                {option.sublabel && (
-                  <span className="select-option-sublabel">{option.sublabel}</span>
-                )}
+                {placeholder}
               </button>
-            ))
-          )}
+            )}
+
+            {filteredOptions.length === 0 ? (
+              <div className="select-empty-results">No matches found</div>
+            ) : (
+              filteredOptions.map((option) => (
+                <button
+                  type="button"
+                  className={`custom-select-option ${
+                    option.value === value ? "selected" : ""
+                  } ${option.disabled ? "disabled" : ""}`}
+                  role="option"
+                  aria-selected={option.value === value}
+                  disabled={option.disabled}
+                  key={option.value}
+                  onClick={() => {
+                    if (option.disabled) return;
+                    onChange(option.value);
+                    setOpen(false);
+                  }}
+                >
+                  <span>{option.label}</span>
+                  {option.sublabel && (
+                    <span className="select-option-sublabel">{option.sublabel}</span>
+                  )}
+                </button>
+              ))
+            )}
+          </div>
         </div>
       )}
       {error && <span className="field-error">{error}</span>}

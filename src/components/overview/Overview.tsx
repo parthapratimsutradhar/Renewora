@@ -1,10 +1,13 @@
 import { Archive, CalendarDays, Check, Plus, Search, Trash2, X } from "lucide-react";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { Account, Category, Filter, Subscription } from "../../types";
 import StatCard from "./StatCard";
 import SubscriptionRow from "./SubscriptionRow";
 import SelectField from "../shared/SelectField";
 import CustomCheckbox from "../shared/CustomCheckbox";
+import Pagination from "../shared/Pagination";
+
+const PAGE_SIZE = 10;
 
 interface OverviewProps {
   categories: Category[];
@@ -52,6 +55,20 @@ export default function Overview({
   onViewAccount,
 }: OverviewProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [currentPage, setCurrentPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const visibleItems = filtered.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [query, filter, categoryFilter, accountFilter]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
 
   const today = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
@@ -169,8 +186,8 @@ export default function Overview({
             </button>
           ))}
         </div>
-        <div className="category-filter">
-          <span>Category</span>
+        <div className="toolbar-filter">
+          <span className="toolbar-filter-label">Category</span>
           <SelectField
             value={categoryFilter}
             onChange={setCategoryFilter}
@@ -184,11 +201,11 @@ export default function Overview({
                 label: category.name,
               })),
             ]}
-            menuClassName="category-filter-menu"
+            menuClassName="toolbar-filter-menu"
           />
         </div>
-        <div className="category-filter account-filter">
-          <span>Account</span>
+        <div className="toolbar-filter account-filter-wrap">
+          <span className="toolbar-filter-label">Account</span>
           <SelectField
             value={accountFilter}
             onChange={setAccountFilter}
@@ -203,7 +220,7 @@ export default function Overview({
                 label: account.email,
               })),
             ]}
-            menuClassName="category-filter-menu"
+            menuClassName="toolbar-filter-menu"
           />
         </div>
       </div>
@@ -259,13 +276,13 @@ export default function Overview({
             </button>
           </div>
         ) : (
-          filtered.map((item, index) => (
+          visibleItems.map((item, index) => (
             <SubscriptionRow
               key={item.id}
               item={item}
               categories={categories}
               accounts={accounts}
-              serialNumber={index + 1}
+              serialNumber={(currentPage - 1) * PAGE_SIZE + index + 1}
               isSelected={selectedIds.has(item.id)}
               isAnySelected={selectedIds.size > 0}
               onToggleSelect={toggleSelect}
@@ -277,6 +294,13 @@ export default function Overview({
           ))
         )}
       </div>
+
+      <Pagination
+        currentPage={currentPage}
+        totalItems={filtered.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setCurrentPage}
+      />
 
       <div className="footer-note">
         <Check size={15} /> All changes are saved locally on your device

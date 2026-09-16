@@ -1,7 +1,10 @@
 import { Eye, Mail, Pencil, Phone, Plus, Trash2, UserRound, X } from "lucide-react";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { Account, Category, Subscription } from "../../types";
 import CustomCheckbox from "../shared/CustomCheckbox";
+import Pagination from "../shared/Pagination";
+
+const PAGE_SIZE = 10;
 
 interface AccountManagementProps {
   accounts: Account[];
@@ -28,6 +31,16 @@ export default function AccountManagement({
   onBulkDelete,
 }: AccountManagementProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [currentPage, setCurrentPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(accounts.length / PAGE_SIZE));
+  const visibleAccounts = accounts.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -118,7 +131,7 @@ export default function AccountManagement({
             </button>
           </div>
         ) : (
-          accounts.map((account, index) => {
+          visibleAccounts.map((account, index) => {
             const isSelected = selectedIds.has(account.id);
             const usedCategories = [...new Set(
               subscriptions
@@ -145,7 +158,9 @@ export default function AccountManagement({
                   />
                 </div>
 
-                <span className="account-serial">#{index + 1}</span>
+                <span className="account-serial">
+                  #{(currentPage - 1) * PAGE_SIZE + index + 1}
+                </span>
                 <div className="service-icon violet"><Mail size={18} /></div>
                 <div className="category-info">
                   <strong>{account.email}</strong>
@@ -174,6 +189,13 @@ export default function AccountManagement({
           })
         )}
       </div>
+
+      <Pagination
+        currentPage={currentPage}
+        totalItems={accounts.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setCurrentPage}
+      />
     </section>
   );
 }
