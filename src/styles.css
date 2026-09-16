@@ -904,6 +904,8 @@ button {
 
 .backup-action-card,
 .backup-history-card {
+  position: relative;
+  overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.02);
@@ -915,6 +917,27 @@ button {
   grid-template-columns: auto 1fr;
   gap: 16px;
   align-items: start;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.backup-action-card::before {
+  position: absolute;
+  top: 0;
+  right: 20px;
+  left: 20px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(249, 115, 22, 0.8), transparent);
+  content: "";
+}
+
+.backup-action-card:nth-child(2)::before {
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.8), transparent);
+}
+
+.backup-action-card:hover {
+  border-color: rgba(139, 92, 246, 0.24);
+  background: rgba(255, 255, 255, 0.035);
+  transform: translateY(-2px);
 }
 
 .backup-card-icon,
@@ -927,6 +950,11 @@ button {
 .backup-card-icon {
   width: 44px;
   height: 44px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.backup-card-content {
+  min-width: 0;
 }
 
 .backup-card-icon.export,
@@ -963,22 +991,40 @@ button {
   margin-top: 14px;
 }
 
-.backup-selection label {
+.backup-selection-option {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 28px;
   color: #94a3b8;
   font-size: 0.75rem;
   font-weight: 600;
+  line-height: 1;
 }
 
-.backup-selection input {
-  accent-color: #8b5cf6;
+.backup-selection-option .custom-checkbox {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  flex: 0 0 16px;
 }
 
-.backup-selection span {
+.backup-selection-name {
+  white-space: nowrap;
+  line-height: 16px;
+}
+
+.backup-selection-option em {
+  min-width: 22px;
+  padding: 2px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
   color: #64748b;
+  background: rgba(255, 255, 255, 0.035);
+  text-align: center;
+  line-height: 12px;
   font-weight: 500;
+  font-style: normal;
 }
 
 .backup-action-card button {
@@ -1024,7 +1070,13 @@ button {
 }
 
 .backup-history-card > .section-heading > svg {
-  color: #64748b;
+  padding: 8px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  color: #a78bfa;
+  background: rgba(139, 92, 246, 0.1);
 }
 
 .backup-history-empty {
@@ -1050,8 +1102,15 @@ button {
   align-items: center;
   gap: 12px;
   padding: 12px;
+  border: 1px solid transparent;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.025);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.backup-history-row:hover {
+  border-color: rgba(139, 92, 246, 0.18);
+  background: rgba(139, 92, 246, 0.06);
 }
 
 .backup-history-icon {

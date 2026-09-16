@@ -1,5 +1,6 @@
 import { ArrowDownToLine, ArrowUpFromLine, Clock3, FileArchive } from "lucide-react";
 import React from "react";
+import CustomCheckbox from "../shared/CustomCheckbox";
 
 export interface BackupHistoryEntry {
   id: string;
@@ -66,15 +67,20 @@ export default function BackupView({ history, counts, onImport, onExport }: Back
           <div className="backup-card-icon export">
             <ArrowUpFromLine size={22} />
           </div>
-          <div>
+          <div className="backup-card-content">
             <h2>Export backup</h2>
             <p>Choose which data to include in the downloaded JSON file.</p>
             <div className="backup-selection">
               {selectionOptions.map(({ key, label }) => (
-                <label key={key}>
-                  <input type="checkbox" checked={exportSelection[key]} onChange={() => toggle(setExportSelection, key)} />
-                  {label} <span>{counts[key]}</span>
-                </label>
+                <div className="backup-selection-option" key={key}>
+                  <CustomCheckbox
+                    checked={exportSelection[key]}
+                    onChange={() => toggle(setExportSelection, key)}
+                    aria-label={`Include ${label}`}
+                  />
+                  <span className="backup-selection-name">{label}</span>
+                  <em>{counts[key]}</em>
+                </div>
               ))}
             </div>
           </div>
@@ -86,15 +92,20 @@ export default function BackupView({ history, counts, onImport, onExport }: Back
           <div className="backup-card-icon import">
             <ArrowDownToLine size={22} />
           </div>
-          <div>
+          <div className="backup-card-content">
             <h2>Import backup</h2>
             <p>Choose which data to restore from a Renewora backup file.</p>
             <div className="backup-selection">
               {selectionOptions.map(({ key, label }) => (
-                <label key={key}>
-                  <input type="checkbox" checked={importSelection[key]} onChange={() => toggle(setImportSelection, key)} />
-                  {label}
-                </label>
+                <div className="backup-selection-option" key={key}>
+                  <CustomCheckbox
+                    checked={importSelection[key]}
+                    onChange={() => toggle(setImportSelection, key)}
+                    aria-label={`Restore ${label}`}
+                  />
+                  <span className="backup-selection-name">{label}</span>
+                  <em>{counts[key]}</em>
+                </div>
               ))}
             </div>
           </div>
