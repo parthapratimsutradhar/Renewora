@@ -46,6 +46,25 @@ import AccountModal from "./components/modals/AccountModal";
 /* ── Helpers ── */
 const dateOnly = new Date().toISOString().slice(0, 10);
 
+const reminderTimestamp = (subscription: Subscription) => {
+  const reminder = subscription.reminder;
+  if (!reminder) return null;
+  const parseLocal = (value: string) => {
+    const [date, time = "09:00"] = value.split("T");
+    const [year, month, day] = date.split("-").map(Number);
+    const [hours, minutes] = time.split(":").map(Number);
+    return new Date(year, month - 1, day, hours || 0, minutes || 0).getTime();
+  };
+  if (reminder.mode === "specific") return parseLocal(reminder.remindAt);
+  const target = new Date(parseLocal(subscription.renewalDate));
+  if (reminder.offsetMonths) {
+    target.setMonth(target.getMonth() - reminder.offsetMonths);
+  } else {
+    target.setTime(target.getTime() - reminder.offsetMinutes * 60_000);
+  }
+  return target.getTime();
+};
+
 export default function App() {
   /* ── State ── */
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
@@ -106,6 +125,24 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("renewora-backup-history", JSON.stringify(backupHistory));
   }, [backupHistory]);
+
+  useEffect(() => {
+    const scheduleReminders = window.reneworaDatabase?.scheduleReminders;
+    if (!scheduleReminders) return;
+    const reminders = subscriptions
+      .map((subscription) => {
+        const timestamp = reminderTimestamp(subscription);
+        return timestamp && timestamp > Date.now()
+          ? {
+              id: `${subscription.id}-reminder`,
+              timestamp,
+              body: `${subscription.name} ${subscription.eventType === "expiry" ? "expires" : "renews"} soon.`,
+            }
+          : null;
+      })
+      .filter((reminder): reminder is { id: string; timestamp: number; body: string } => Boolean(reminder));
+    scheduleReminders(reminders).catch(() => setToast("Could not schedule reminders"));
+  }, [subscriptions]);
 
   useEffect(() => {
     if (!toast) return;

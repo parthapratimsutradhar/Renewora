@@ -1340,6 +1340,21 @@ button {
   gap: 16px;
 }
 
+.reminder-field {
+  grid-column: 1 / -1;
+}
+
+.reminder-specific-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.reminder-specific-fields input {
+  min-width: 0;
+}
+
 .form-grid label,
 .form-grid .form-field,
 .extra-row input,

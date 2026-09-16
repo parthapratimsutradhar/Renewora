@@ -1,9 +1,11 @@
-const { app, BrowserWindow, Menu, ipcMain } = require("electron");
+const { app, BrowserWindow, Menu, Notification, ipcMain } = require("electron");
 const Database = require("better-sqlite3");
 const { randomUUID } = require("node:crypto");
 const path = require("node:path");
 
 let database;
+const reminderTimers = new Map();
+const MAX_TIMER_DELAY = 2147483647;
 
 function getDatabase() {
   if (!database) {
@@ -16,8 +18,8 @@ function getDatabase() {
       database.exec("ALTER TABLE subscriptions RENAME TO subscriptions_legacy");
       createSubscriptionsTable();
       const insert = database.prepare(`
-        INSERT INTO subscriptions (id, name, renewal_date, event_type, category, custom_fields, created_at, updated_at)
-        VALUES (@id, @name, @renewalDate, 'renewal', @category, @customFields, @createdAt, @updatedAt)
+        INSERT INTO subscriptions (id, name, renewal_date, event_type, category, custom_fields, reminder, created_at, updated_at)
+        VALUES (@id, @name, @renewalDate, 'renewal', @category, @customFields, NULL, @createdAt, @updatedAt)
       `);
       for (const row of oldRows) {
         const customFields = [
@@ -49,6 +51,9 @@ function getDatabase() {
     if (!subscriptionColumns.includes("account_id")) {
       database.exec("ALTER TABLE subscriptions ADD COLUMN account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL");
     }
+    if (!subscriptionColumns.includes("reminder")) {
+      database.exec("ALTER TABLE subscriptions ADD COLUMN reminder TEXT");
+    }
     repairSubscriptionsAccountReference();
     createCategoriesTable();
     database.exec("CREATE UNIQUE INDEX IF NOT EXISTS subscriptions_account_category ON subscriptions(account_id, category) WHERE account_id IS NOT NULL AND category <> ''");
@@ -67,6 +72,7 @@ function createSubscriptionsTable() {
       category TEXT NOT NULL,
       custom_fields TEXT NOT NULL,
       visible_field_ids TEXT NOT NULL DEFAULT '[]',
+      reminder TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     )
@@ -139,16 +145,17 @@ function repairSubscriptionsAccountReference() {
         custom_fields TEXT NOT NULL,
         visible_field_ids TEXT NOT NULL DEFAULT '[]',
         account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,
+        reminder TEXT,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
       INSERT INTO subscriptions (
         id, name, renewal_date, event_type, category, custom_fields,
-        visible_field_ids, account_id, created_at, updated_at
+        visible_field_ids, account_id, reminder, created_at, updated_at
       )
       SELECT
         id, name, renewal_date, event_type, category, custom_fields,
-        visible_field_ids, account_id, created_at, updated_at
+        visible_field_ids, account_id, reminder, created_at, updated_at
       FROM subscriptions_legacy;
       DROP TABLE subscriptions_legacy;
     `);
@@ -169,6 +176,7 @@ function fromRow(row) {
     visibleFieldIds: JSON.parse(row.visible_field_ids || "[]").length
       ? JSON.parse(row.visible_field_ids)
       : undefined,
+    reminder: row.reminder ? JSON.parse(row.reminder) : undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -200,9 +208,9 @@ function registerDatabaseHandlers() {
     getDatabase()
       .prepare(`
         INSERT INTO subscriptions (
-          id, name, renewal_date, event_type, category, account_id, custom_fields, visible_field_ids, created_at, updated_at
+          id, name, renewal_date, event_type, category, account_id, custom_fields, visible_field_ids, reminder, created_at, updated_at
         ) VALUES (
-          @id, @name, @renewalDate, @eventType, @category, @accountId, @customFields, @visibleFieldIds, @createdAt, @updatedAt
+          @id, @name, @renewalDate, @eventType, @category, @accountId, @customFields, @visibleFieldIds, @reminder, @createdAt, @updatedAt
         )
         ON CONFLICT(id) DO UPDATE SET
           name = excluded.name,
@@ -212,6 +220,7 @@ function registerDatabaseHandlers() {
           account_id = excluded.account_id,
           custom_fields = excluded.custom_fields,
           visible_field_ids = excluded.visible_field_ids,
+          reminder = excluded.reminder,
           created_at = excluded.created_at,
           updated_at = excluded.updated_at
       `)
@@ -222,6 +231,7 @@ function registerDatabaseHandlers() {
         visibleFieldIds: JSON.stringify(
           subscription.visibleFieldIds ?? subscription.customFields.slice(0, 2).map((field) => field.id)
         ),
+        reminder: subscription.reminder ? JSON.stringify(subscription.reminder) : null,
       });
   });
 
@@ -247,9 +257,9 @@ function registerDatabaseHandlers() {
       db.prepare("DELETE FROM subscriptions").run();
       const insert = db.prepare(`
         INSERT INTO subscriptions (
-          id, name, renewal_date, event_type, category, account_id, custom_fields, visible_field_ids, created_at, updated_at
+          id, name, renewal_date, event_type, category, account_id, custom_fields, visible_field_ids, reminder, created_at, updated_at
         ) VALUES (
-          @id, @name, @renewalDate, @eventType, @category, @accountId, @customFields, @visibleFieldIds, @createdAt, @updatedAt
+          @id, @name, @renewalDate, @eventType, @category, @accountId, @customFields, @visibleFieldIds, @reminder, @createdAt, @updatedAt
         )
       `);
       for (const subscription of items) {
@@ -260,10 +270,38 @@ function registerDatabaseHandlers() {
           visibleFieldIds: JSON.stringify(
             subscription.visibleFieldIds ?? subscription.customFields.slice(0, 2).map((field) => field.id)
           ),
+          reminder: subscription.reminder ? JSON.stringify(subscription.reminder) : null,
         });
+
       }
     });
     replace(subscriptions);
+  });
+
+  ipcMain.handle("reminders:schedule", (_event, reminders) => {
+    for (const timer of reminderTimers.values()) clearTimeout(timer);
+    reminderTimers.clear();
+    if (!Array.isArray(reminders)) return;
+    const scheduleReminder = (reminder) => {
+      const delay = reminder.timestamp - Date.now();
+      if (delay <= 0) return;
+      const timer = setTimeout(() => {
+        if (Date.now() < reminder.timestamp) {
+          scheduleReminder(reminder);
+          return;
+        }
+        new Notification({
+          title: "Renewora reminder",
+          body: reminder.body || "A record is due soon.",
+        }).show();
+        reminderTimers.delete(reminder.id);
+      }, Math.min(delay, MAX_TIMER_DELAY));
+      reminderTimers.set(reminder.id, timer);
+    };
+    for (const reminder of reminders) {
+      if (!reminder || typeof reminder.id !== "string" || !Number.isFinite(reminder.timestamp)) continue;
+      scheduleReminder(reminder);
+    }
   });
 
   ipcMain.handle("categories:get", () => {

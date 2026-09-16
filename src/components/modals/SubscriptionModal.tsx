@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import React, { useMemo, useState } from "react";
-import type { Account, Category, EventType, Subscription } from "../../types";
+import type { Account, Category, EventType, Subscription, SubscriptionReminder } from "../../types";
 import { emptySubscription } from "../../types";
 import CustomDatePicker from "../shared/CustomDatePicker";
 import CustomTimePicker from "../shared/CustomTimePicker";
@@ -27,6 +27,29 @@ export default function SubscriptionModal({
   const parsedInitial = parseDateAndTime(initial?.renewalDate ?? "");
   const [datePart, setDatePart] = useState(parsedInitial.date);
   const [timePart, setTimePart] = useState(parsedInitial.time);
+  const initialReminder = initial?.reminder;
+  const [reminderPreset, setReminderPreset] = useState(
+    initialReminder?.mode === "specific"
+      ? "specific"
+      : initialReminder?.offsetMonths === 1
+      ? "1month"
+      : initialReminder?.offsetMinutes === 60
+      ? "1h"
+      : initialReminder?.offsetMinutes === 720
+      ? "12h"
+      : initialReminder?.offsetMinutes === 1440
+      ? "1day"
+      : initialReminder?.offsetMinutes === 2880
+      ? "2day"
+      : initialReminder?.offsetMinutes === 10080
+      ? "1week"
+      : "none"
+  );
+  const parsedReminder = initialReminder?.mode === "specific"
+    ? parseDateAndTime(initialReminder.remindAt)
+    : { date: "", time: "" };
+  const [reminderDate, setReminderDate] = useState(parsedReminder.date);
+  const [reminderTime, setReminderTime] = useState(parsedReminder.time);
 
   const [form, setForm] = useState(() => {
     if (!initial) {
@@ -142,6 +165,25 @@ export default function SubscriptionModal({
       ...cur,
       renewalDate: combineDateAndTime(datePart, newTime),
     }));
+  };
+
+  const setReminder = (preset: string, date = reminderDate, time = reminderTime) => {
+    setReminderPreset(preset);
+    let reminder: SubscriptionReminder | undefined;
+    const offsets: Record<string, SubscriptionReminder> = {
+      "1h": { mode: "offset", offsetMinutes: 60 },
+      "12h": { mode: "offset", offsetMinutes: 720 },
+      "1day": { mode: "offset", offsetMinutes: 1440 },
+      "2day": { mode: "offset", offsetMinutes: 2880 },
+      "1week": { mode: "offset", offsetMinutes: 10080 },
+      "1month": { mode: "offset", offsetMinutes: 0, offsetMonths: 1 },
+    };
+    if (preset === "specific" && date) {
+      reminder = { mode: "specific", remindAt: combineDateAndTime(date, time) };
+    } else if (offsets[preset]) {
+      reminder = offsets[preset];
+    }
+    setForm((current) => ({ ...current, reminder }));
   };
 
   const submit = async (event: React.FormEvent) => {
@@ -281,6 +323,48 @@ export default function SubscriptionModal({
                 }))
               }
             />
+          </div>
+
+          <div className="form-field reminder-field">
+            Remind me
+            <SelectField
+              value={reminderPreset}
+              aria-label="Reminder time"
+              options={[
+                { value: "none", label: "No reminder" },
+                { value: "1h", label: "1 hour before" },
+                { value: "12h", label: "12 hours before" },
+                { value: "1day", label: "1 day before" },
+                { value: "2day", label: "2 days before" },
+                { value: "1week", label: "1 week before" },
+                { value: "1month", label: "1 month before" },
+                { value: "specific", label: "Specific day and time" },
+              ]}
+              onChange={(value) => setReminder(value)}
+              menuClassName="category-select-menu"
+            />
+            {reminderPreset === "specific" && (
+              <div className="reminder-specific-fields">
+                <CustomDatePicker
+                  value={reminderDate}
+                  onChange={(value) => {
+                    setReminderDate(value);
+                    setReminder("specific", value, reminderTime);
+                  }}
+                  aria-label="Reminder date"
+                  placeholder="Select reminder date"
+                />
+                <CustomTimePicker
+                  value={reminderTime}
+                  onChange={(value) => {
+                    setReminderTime(value);
+                    setReminder("specific", reminderDate, value);
+                  }}
+                  aria-label="Reminder time"
+                  placeholder="Select reminder time"
+                />
+              </div>
+            )}
           </div>
         </div>
 

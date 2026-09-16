@@ -36,9 +36,14 @@ export interface Subscription {
   accountId?: string;
   customFields: CustomField[];
   visibleFieldIds?: string[];
+  reminder?: SubscriptionReminder;
   createdAt: string;
   updatedAt: string;
 }
+
+export type SubscriptionReminder =
+  | { mode: "offset"; offsetMinutes: number; offsetMonths?: number }
+  | { mode: "specific"; remindAt: string };
 
 export interface BackupPayload {
   version: 1 | 2;
@@ -55,4 +60,5 @@ export const emptySubscription: Omit<Subscription, "id" | "createdAt" | "updated
   category: "",
   accountId: "",
   customFields: [],
+  reminder: undefined,
 };

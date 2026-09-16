@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld("reneworaDatabase", {
   deleteSubscription: (id) => ipcRenderer.invoke("subscriptions:delete", id),
   bulkDeleteSubscriptions: (ids) => ipcRenderer.invoke("subscriptions:bulk-delete", ids),
   replaceSubscriptions: (subscriptions) => ipcRenderer.invoke("subscriptions:replace", subscriptions),
+  scheduleReminders: (reminders) => ipcRenderer.invoke("reminders:schedule", reminders),
   getCategories: () => ipcRenderer.invoke("categories:get"),
   saveCategory: (category) => ipcRenderer.invoke("categories:save", category),
   deleteCategory: (id) => ipcRenderer.invoke("categories:delete", id),

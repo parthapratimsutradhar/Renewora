@@ -7,6 +7,7 @@ interface ReneworaDatabase {
   deleteSubscription: (id: string) => Promise<void>;
   bulkDeleteSubscriptions: (ids: string[]) => Promise<void>;
   replaceSubscriptions: (subscriptions: Subscription[]) => Promise<void>;
+  scheduleReminders: (reminders: { id: string; timestamp: number; body: string }[]) => Promise<void>;
   getCategories: () => Promise<Category[]>;
   saveCategory: (category: Category) => Promise<Category>;
   deleteCategory: (id: string) => Promise<void>;
