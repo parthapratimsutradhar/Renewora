@@ -1,12 +1,14 @@
-import { Archive, CalendarDays, Check, Plus, Search } from "lucide-react";
-import React from "react";
-import type { Category, Filter, Subscription } from "../../types";
+import { Archive, CalendarDays, Check, Plus, Search, Trash2, X } from "lucide-react";
+import React, { useState } from "react";
+import type { Account, Category, Filter, Subscription } from "../../types";
 import StatCard from "./StatCard";
 import SubscriptionRow from "./SubscriptionRow";
 import SelectField from "../shared/SelectField";
+import CustomCheckbox from "../shared/CustomCheckbox";
 
 interface OverviewProps {
   categories: Category[];
+  accounts: Account[];
   subscriptions: Subscription[];
   filtered: Subscription[];
   query: string;
@@ -15,16 +17,21 @@ interface OverviewProps {
   setFilter: (value: Filter) => void;
   categoryFilter: string;
   setCategoryFilter: (value: string) => void;
+  accountFilter: string;
+  setAccountFilter: (value: string) => void;
   upcoming: Subscription[];
   overdue: Subscription[];
   onAdd: () => void;
   onEdit: (item: Subscription) => void;
   onView: (item: Subscription) => void;
   onDelete: (item: Subscription) => void;
+  onBulkDelete: (ids: string[]) => void;
+  onViewAccount?: (account: Account) => void;
 }
 
 export default function Overview({
   categories,
+  accounts,
   subscriptions,
   filtered,
   query,
@@ -33,19 +40,54 @@ export default function Overview({
   setFilter,
   categoryFilter,
   setCategoryFilter,
+  accountFilter,
+  setAccountFilter,
   upcoming,
   overdue,
   onAdd,
   onEdit,
   onView,
   onDelete,
+  onBulkDelete,
+  onViewAccount,
 }: OverviewProps) {
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
   const today = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
     year: "numeric",
   }).format(new Date());
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const areAllFilteredSelected =
+    filtered.length > 0 && filtered.every((item) => selectedIds.has(item.id));
+
+  const toggleSelectAll = () => {
+    if (areAllFilteredSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filtered.map((item) => item.id)));
+    }
+  };
+
+  const handleBulkDelete = () => {
+    if (selectedIds.size === 0) return;
+    onBulkDelete(Array.from(selectedIds));
+    setSelectedIds(new Set());
+  };
 
   return (
     <section className="content">
@@ -133,6 +175,8 @@ export default function Overview({
             value={categoryFilter}
             onChange={setCategoryFilter}
             aria-label="Filter records by category"
+            searchable={true}
+            searchPlaceholder="Search category..."
             options={[
               { value: "all", label: "All categories" },
               ...categories.map((category) => ({
@@ -143,7 +187,65 @@ export default function Overview({
             menuClassName="category-filter-menu"
           />
         </div>
+        <div className="category-filter account-filter">
+          <span>Account</span>
+          <SelectField
+            value={accountFilter}
+            onChange={setAccountFilter}
+            aria-label="Filter records by account"
+            searchable={true}
+            searchPlaceholder="Search account..."
+            options={[
+              { value: "all", label: "All accounts" },
+              { value: "unlinked", label: "No account linked" },
+              ...accounts.map((account) => ({
+                value: account.id,
+                label: account.email,
+              })),
+            ]}
+            menuClassName="category-filter-menu"
+          />
+        </div>
       </div>
+
+      {/* Bulk Action Bar */}
+      {selectedIds.size > 0 && (
+        <div className="bulk-action-bar">
+          <div className="bulk-action-left">
+            <span className="bulk-action-count">
+              <strong>{selectedIds.size}</strong> record{selectedIds.size === 1 ? "" : "s"} selected
+            </span>
+            <button
+              type="button"
+              className="bulk-deselect-btn"
+              onClick={() => setSelectedIds(new Set())}
+            >
+              <X size={14} /> Clear selection
+            </button>
+          </div>
+          <button
+            type="button"
+            className="bulk-delete-btn"
+            onClick={handleBulkDelete}
+          >
+            <Trash2 size={16} /> Delete selected ({selectedIds.size})
+          </button>
+        </div>
+      )}
+
+      {/* List Header with Master Select */}
+      {filtered.length > 0 && (
+        <div className="list-selection-header">
+          <label className="select-all-label">
+            <CustomCheckbox
+              checked={areAllFilteredSelected}
+              onChange={toggleSelectAll}
+              aria-label="Select all records"
+            />
+            <span>Select all ({filtered.length})</span>
+          </label>
+        </div>
+      )}
 
       {/* Records List */}
       <div className="subscription-list">
@@ -157,14 +259,20 @@ export default function Overview({
             </button>
           </div>
         ) : (
-          filtered.map((item) => (
+          filtered.map((item, index) => (
             <SubscriptionRow
               key={item.id}
               item={item}
               categories={categories}
+              accounts={accounts}
+              serialNumber={index + 1}
+              isSelected={selectedIds.has(item.id)}
+              isAnySelected={selectedIds.size > 0}
+              onToggleSelect={toggleSelect}
               onEdit={onEdit}
               onView={onView}
               onDelete={onDelete}
+              onViewAccount={onViewAccount}
             />
           ))
         )}

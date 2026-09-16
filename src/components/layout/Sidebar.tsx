@@ -4,13 +4,14 @@ import {
   Cloud,
   FolderCog,
   LayoutDashboard,
+  UserRound,
 } from "lucide-react";
 import React from "react";
 
 interface SidebarProps {
-  view: "overview" | "calendar" | "categories" | "backup";
+  view: "overview" | "calendar" | "categories" | "accounts" | "backup";
   mobileNav: boolean;
-  onNavigate: (view: "overview" | "calendar" | "categories" | "backup") => void;
+  onNavigate: (view: "overview" | "calendar" | "categories" | "accounts" | "backup") => void;
 }
 
 export default function Sidebar({
@@ -51,6 +52,12 @@ export default function Sidebar({
           onClick={() => onNavigate("categories")}
         >
           <FolderCog size={18} /> Categories
+        </button>
+        <button
+          className={`nav-item ${view === "accounts" ? "active" : ""}`}
+          onClick={() => onNavigate("accounts")}
+        >
+          <UserRound size={18} /> Accounts
         </button>
         <button
           className={`nav-item ${view === "backup" ? "active" : ""}`}

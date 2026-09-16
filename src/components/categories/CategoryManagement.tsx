@@ -1,12 +1,14 @@
-import { FolderCog, Pencil, Plus, Trash2 } from "lucide-react";
-import React from "react";
+import { FolderCog, Pencil, Plus, Trash2, X } from "lucide-react";
+import React, { useState } from "react";
 import type { Category } from "../../types";
+import CustomCheckbox from "../shared/CustomCheckbox";
 
 interface CategoryManagementProps {
   categories: Category[];
   onAdd: () => void;
   onEdit: (category: Category) => void;
   onDelete: (category: Category) => void;
+  onBulkDelete: (ids: string[]) => void;
 }
 
 const initials = (name: string) =>
@@ -20,7 +22,39 @@ export default function CategoryManagement({
   onAdd,
   onEdit,
   onDelete,
+  onBulkDelete,
 }: CategoryManagementProps) {
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const areAllSelected =
+    categories.length > 0 && categories.every((cat) => selectedIds.has(cat.id));
+
+  const toggleSelectAll = () => {
+    if (areAllSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(categories.map((c) => c.id)));
+    }
+  };
+
+  const handleBulkDelete = () => {
+    if (selectedIds.size === 0) return;
+    onBulkDelete(Array.from(selectedIds));
+    setSelectedIds(new Set());
+  };
+
   return (
     <section className="content">
       {/* Page Header */}
@@ -39,6 +73,45 @@ export default function CategoryManagement({
         </button>
       </div>
 
+      {/* Bulk Action Bar */}
+      {selectedIds.size > 0 && (
+        <div className="bulk-action-bar">
+          <div className="bulk-action-left">
+            <span className="bulk-action-count">
+              <strong>{selectedIds.size}</strong> categor{selectedIds.size === 1 ? "y" : "ies"} selected
+            </span>
+            <button
+              type="button"
+              className="bulk-deselect-btn"
+              onClick={() => setSelectedIds(new Set())}
+            >
+              <X size={14} /> Clear selection
+            </button>
+          </div>
+          <button
+            type="button"
+            className="bulk-delete-btn"
+            onClick={handleBulkDelete}
+          >
+            <Trash2 size={16} /> Delete selected ({selectedIds.size})
+          </button>
+        </div>
+      )}
+
+      {/* Master Select Header */}
+      {categories.length > 0 && (
+        <div className="list-selection-header">
+          <label className="select-all-label">
+            <CustomCheckbox
+              checked={areAllSelected}
+              onChange={toggleSelectAll}
+              aria-label="Select all categories"
+            />
+            <span>Select all ({categories.length})</span>
+          </label>
+        </div>
+      )}
+
       {/* Category List */}
       <div className="category-list">
         {categories.length === 0 ? (
@@ -51,42 +124,65 @@ export default function CategoryManagement({
             </button>
           </div>
         ) : (
-          categories.map((category) => (
-            <article className="category-row" key={category.id}>
-              <div className={`service-icon ${colorFor(category.name)}`}>
-                {initials(category.name)}
-              </div>
-
-              <div className="category-info">
-                <strong>{category.name}</strong>
-                <span>
-                  {category.customFields.length} custom field
-                  {category.customFields.length === 1 ? "" : "s"}
-                </span>
-              </div>
-
-              <div className="category-fields">
-                {category.customFields.map((field) => (
-                  <span key={field.id}>{field.label}</span>
-                ))}
-              </div>
-
-              <div className="row-actions">
-                <button
-                  onClick={() => onEdit(category)}
-                  aria-label={`Edit ${category.name}`}
+          categories.map((category, index) => {
+            const isSelected = selectedIds.has(category.id);
+            return (
+              <article
+                className={`category-row ${isSelected ? "selected-row" : ""}`}
+                key={category.id}
+              >
+                <div
+                  className={`row-checkbox-container ${isSelected ? "checked" : ""} ${
+                    selectedIds.size > 0 ? "selection-mode" : ""
+                  }`}
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <Pencil size={15} />
-                </button>
-                <button
-                  onClick={() => onDelete(category)}
-                  aria-label={`Delete ${category.name}`}
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            </article>
-          ))
+                  <CustomCheckbox
+                    checked={isSelected}
+                    onChange={() => toggleSelect(category.id)}
+                    aria-label={`Select ${category.name} category`}
+                  />
+                </div>
+
+                <span className="account-serial">#{index + 1}</span>
+
+                <div className={`service-icon ${colorFor(category.name)}`}>
+                  {initials(category.name)}
+                </div>
+
+                <div className="category-info">
+                  <strong>{category.name}</strong>
+                  <span>
+                    {category.customFields.length} custom field
+                    {category.customFields.length === 1 ? "" : "s"}
+                  </span>
+                </div>
+
+                <div className="category-fields">
+                  {category.customFields.map((field) => (
+                    <span key={field.id}>{field.label}</span>
+                  ))}
+                </div>
+
+                <div className="row-actions">
+                  <button
+                    onClick={() => onEdit(category)}
+                    aria-label={`Edit ${category.name}`}
+                    title="Edit category"
+                  >
+                    <Pencil size={15} />
+                  </button>
+                  <button
+                    onClick={() => onDelete(category)}
+                    aria-label={`Delete ${category.name}`}
+                    title="Delete category"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </article>
+            );
+          })
         )}
       </div>
     </section>

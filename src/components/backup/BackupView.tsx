@@ -7,12 +7,20 @@ export interface BackupHistoryEntry {
   fileName: string;
   date: string;
   recordCount?: number;
+  itemSummary?: string;
 }
+
+export type BackupSelection = {
+  subscriptions: boolean;
+  categories: boolean;
+  accounts: boolean;
+};
 
 interface BackupViewProps {
   history: BackupHistoryEntry[];
-  onImport: () => void;
-  onExport: () => void;
+  counts: { subscriptions: number; categories: number; accounts: number };
+  onImport: (selection: BackupSelection) => void;
+  onExport: (selection: BackupSelection) => void;
 }
 
 const formatDate = (value: string) =>
@@ -21,7 +29,26 @@ const formatDate = (value: string) =>
     timeStyle: "short",
   }).format(new Date(value));
 
-export default function BackupView({ history, onImport, onExport }: BackupViewProps) {
+export default function BackupView({ history, counts, onImport, onExport }: BackupViewProps) {
+  const [exportSelection, setExportSelection] = React.useState<BackupSelection>({
+    subscriptions: true,
+    categories: true,
+    accounts: true,
+  });
+  const [importSelection, setImportSelection] = React.useState<BackupSelection>({
+    subscriptions: true,
+    categories: true,
+    accounts: true,
+  });
+  const toggle = (
+    setter: React.Dispatch<React.SetStateAction<BackupSelection>>,
+    key: keyof BackupSelection
+  ) => setter((current) => ({ ...current, [key]: !current[key] }));
+  const selectionOptions: { key: keyof BackupSelection; label: string }[] = [
+    { key: "subscriptions", label: "Records" },
+    { key: "categories", label: "Categories" },
+    { key: "accounts", label: "Accounts" },
+  ];
   return (
     <section className="content">
       <div className="page-heading">
@@ -37,26 +64,42 @@ export default function BackupView({ history, onImport, onExport }: BackupViewPr
       <div className="backup-action-grid">
         <article className="backup-action-card">
           <div className="backup-card-icon export">
-            <ArrowDownToLine size={22} />
+            <ArrowUpFromLine size={22} />
           </div>
           <div>
             <h2>Export backup</h2>
-            <p>Download all your records as a JSON file for safekeeping.</p>
+            <p>Choose which data to include in the downloaded JSON file.</p>
+            <div className="backup-selection">
+              {selectionOptions.map(({ key, label }) => (
+                <label key={key}>
+                  <input type="checkbox" checked={exportSelection[key]} onChange={() => toggle(setExportSelection, key)} />
+                  {label} <span>{counts[key]}</span>
+                </label>
+              ))}
+            </div>
           </div>
-          <button className="primary-button" onClick={onExport}>
-            <ArrowDownToLine size={16} /> Export data
+          <button className="primary-button backup-export-button" onClick={() => onExport(exportSelection)} disabled={!Object.values(exportSelection).some(Boolean)}>
+            <ArrowUpFromLine size={16} /> Export data
           </button>
         </article>
         <article className="backup-action-card">
           <div className="backup-card-icon import">
-            <ArrowUpFromLine size={22} />
+            <ArrowDownToLine size={22} />
           </div>
           <div>
             <h2>Import backup</h2>
-            <p>Restore records from a Renewora backup file on your device.</p>
+            <p>Choose which data to restore from a Renewora backup file.</p>
+            <div className="backup-selection">
+              {selectionOptions.map(({ key, label }) => (
+                <label key={key}>
+                  <input type="checkbox" checked={importSelection[key]} onChange={() => toggle(setImportSelection, key)} />
+                  {label}
+                </label>
+              ))}
+            </div>
           </div>
-          <button className="primary-button backup-import-button" onClick={onImport}>
-            <ArrowUpFromLine size={16} /> Import data
+          <button className="primary-button backup-import-button" onClick={() => onImport(importSelection)} disabled={!Object.values(importSelection).some(Boolean)}>
+            <ArrowDownToLine size={16} /> Import data
           </button>
         </article>
       </div>
@@ -79,7 +122,7 @@ export default function BackupView({ history, onImport, onExport }: BackupViewPr
             {history.map((entry) => (
               <div className="backup-history-row" key={entry.id}>
                 <div className={`backup-history-icon ${entry.type}`}>
-                  {entry.type === "export" ? <ArrowDownToLine size={16} /> : <ArrowUpFromLine size={16} />}
+                  {entry.type === "export" ? <ArrowUpFromLine size={16} /> : <ArrowDownToLine size={16} />}
                 </div>
                 <div className="backup-history-info">
                   <strong>{entry.fileName}</strong>
@@ -92,7 +135,7 @@ export default function BackupView({ history, onImport, onExport }: BackupViewPr
                 </span>
                 {entry.recordCount !== undefined && (
                   <span className="backup-history-count">
-                    {entry.recordCount} record{entry.recordCount === 1 ? "" : "s"}
+                      {entry.itemSummary ?? `${entry.recordCount} record${entry.recordCount === 1 ? "" : "s"}`}
                   </span>
                 )}
               </div>

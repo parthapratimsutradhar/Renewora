@@ -1,6 +1,7 @@
 import { Check, X } from "lucide-react";
 import React, { useState } from "react";
 import type { Category, Subscription } from "../../types";
+import { daysUntil, formatDateTime, formatRelativeRenewal } from "../../utils/date";
 
 interface RecordDetailsProps {
   item: Subscription;
@@ -8,10 +9,6 @@ interface RecordDetailsProps {
   onClose: () => void;
   onSave: (item: Subscription) => Promise<void>;
 }
-
-const formatDate = (date: string) =>
-  new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" })
-    .format(new Date(`${date}T12:00:00`));
 
 export default function RecordDetails({ item, categories, onClose, onSave }: RecordDetailsProps) {
   const categoryName =
@@ -39,6 +36,8 @@ export default function RecordDetails({ item, categories, onClose, onSave }: Rec
     }
   };
 
+  const remaining = daysUntil(item.renewalDate);
+
   return (
     <div
       className="modal-backdrop"
@@ -58,8 +57,12 @@ export default function RecordDetails({ item, categories, onClose, onSave }: Rec
 
         {/* Summary */}
         <div className="details-summary">
-          <span>{item.eventType === "expiry" ? "Expiry" : "Renewal"}</span>
-          <strong>{formatDate(item.renewalDate)}</strong>
+          <div>
+            <span>
+              {item.eventType === "expiry" ? "Expiry" : "Renewal"} · {formatRelativeRenewal(remaining)}
+            </span>
+            <strong>{formatDateTime(item.renewalDate)}</strong>
+          </div>
         </div>
 
         {/* Fields */}

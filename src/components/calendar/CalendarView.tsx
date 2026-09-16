@@ -103,7 +103,9 @@ export default function CalendarView({
             const date = day
               ? `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`
               : "";
-            const events = subscriptions.filter((s) => s.renewalDate === date);
+            const events = subscriptions.filter(
+              (s) => s.renewalDate.split("T")[0] === date
+            );
 
             return (
               <div
@@ -121,17 +123,25 @@ export default function CalendarView({
                         <span className="calendar-day-today-label">Today</span>
                       )}
                     </strong>
-                    {events.map((item) => (
-                      <button
-                        className={`calendar-event ${item.eventType}`}
-                        key={item.id}
-                        title={`${item.eventType === "expiry" ? "Expiry" : "Renewal"}: ${item.name}`}
-                        onClick={() => onSelect(item)}
-                      >
-                        <b>{item.eventType === "expiry" ? "Expiry" : "Renewal"}</b>{" "}
-                        {item.name}
-                      </button>
-                    ))}
+                    {events.map((item) => {
+                      const timePart = item.renewalDate.includes("T")
+                        ? item.renewalDate.split("T")[1].slice(0, 5)
+                        : "";
+                      return (
+                        <button
+                          className={`calendar-event ${item.eventType}`}
+                          key={item.id}
+                          title={`${item.eventType === "expiry" ? "Expiry" : "Renewal"}: ${item.name}${
+                            timePart ? ` at ${timePart}` : ""
+                          }`}
+                          onClick={() => onSelect(item)}
+                        >
+                          <b>{item.eventType === "expiry" ? "Expiry" : "Renewal"}</b>{" "}
+                          {item.name}
+                          {timePart && <span className="calendar-event-time">({timePart})</span>}
+                        </button>
+                      );
+                    })}
                   </>
                 )}
               </div>

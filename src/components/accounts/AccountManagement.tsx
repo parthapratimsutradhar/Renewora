@@ -1,0 +1,179 @@
+import { Eye, Mail, Pencil, Phone, Plus, Trash2, UserRound, X } from "lucide-react";
+import React, { useState } from "react";
+import type { Account, Category, Subscription } from "../../types";
+import CustomCheckbox from "../shared/CustomCheckbox";
+
+interface AccountManagementProps {
+  accounts: Account[];
+  categories: Category[];
+  subscriptions: Subscription[];
+  onAdd: () => void;
+  onView: (account: Account) => void;
+  onEdit: (account: Account) => void;
+  onDelete: (account: Account) => void;
+  onBulkDelete: (ids: string[]) => void;
+}
+
+const colors = ["violet", "blue", "orange", "green", "pink", "cyan"];
+const colorFor = (name: string) => colors[(name.charCodeAt(0) || 0) % colors.length];
+
+export default function AccountManagement({
+  accounts,
+  categories,
+  subscriptions,
+  onAdd,
+  onView,
+  onEdit,
+  onDelete,
+  onBulkDelete,
+}: AccountManagementProps) {
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const areAllSelected =
+    accounts.length > 0 && accounts.every((acc) => selectedIds.has(acc.id));
+
+  const toggleSelectAll = () => {
+    if (areAllSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(accounts.map((a) => a.id)));
+    }
+  };
+
+  const handleBulkDelete = () => {
+    if (selectedIds.size === 0) return;
+    onBulkDelete(Array.from(selectedIds));
+    setSelectedIds(new Set());
+  };
+
+  return (
+    <section className="content">
+      <div className="page-heading category-page-heading">
+        <div>
+          <p className="eyebrow">Manage your Gmail credentials</p>
+          <h1>Accounts <span>✦</span></h1>
+          <p className="subheading">Keep account details ready to use across your records.</p>
+        </div>
+        <button className="primary-button" onClick={onAdd}>
+          <Plus size={18} /> Add account
+        </button>
+      </div>
+
+      {/* Bulk Action Bar */}
+      {selectedIds.size > 0 && (
+        <div className="bulk-action-bar">
+          <div className="bulk-action-left">
+            <span className="bulk-action-count">
+              <strong>{selectedIds.size}</strong> account{selectedIds.size === 1 ? "" : "s"} selected
+            </span>
+            <button
+              type="button"
+              className="bulk-deselect-btn"
+              onClick={() => setSelectedIds(new Set())}
+            >
+              <X size={14} /> Clear selection
+            </button>
+          </div>
+          <button
+            type="button"
+            className="bulk-delete-btn"
+            onClick={handleBulkDelete}
+          >
+            <Trash2 size={16} /> Delete selected ({selectedIds.size})
+          </button>
+        </div>
+      )}
+
+      {/* Master Select Header */}
+      {accounts.length > 0 && (
+        <div className="list-selection-header">
+          <label className="select-all-label">
+            <CustomCheckbox
+              checked={areAllSelected}
+              onChange={toggleSelectAll}
+              aria-label="Select all accounts"
+            />
+            <span>Select all ({accounts.length})</span>
+          </label>
+        </div>
+      )}
+
+      <div className="category-list">
+        {accounts.length === 0 ? (
+          <div className="empty-state">
+            <UserRound size={32} />
+            <h3>No accounts yet</h3>
+            <p>Add a Gmail account, then select it when creating a record.</p>
+            <button className="secondary-button" onClick={onAdd}>
+              <Plus size={16} /> Add account
+            </button>
+          </div>
+        ) : (
+          accounts.map((account, index) => {
+            const isSelected = selectedIds.has(account.id);
+            const usedCategories = [...new Set(
+              subscriptions
+                .filter((record) => record.accountId === account.id)
+                .map((record) => categories.find((category) => category.id === record.category)?.name ?? record.category)
+                .filter(Boolean)
+            )];
+
+            return (
+              <article
+                className={`category-row account-row ${isSelected ? "selected-row" : ""}`}
+                key={account.id}
+              >
+                <div
+                  className={`row-checkbox-container ${isSelected ? "checked" : ""} ${
+                    selectedIds.size > 0 ? "selection-mode" : ""
+                  }`}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <CustomCheckbox
+                    checked={isSelected}
+                    onChange={() => toggleSelect(account.id)}
+                    aria-label={`Select ${account.email}`}
+                  />
+                </div>
+
+                <span className="account-serial">#{index + 1}</span>
+                <div className="service-icon violet"><Mail size={18} /></div>
+                <div className="category-info">
+                  <strong>{account.email}</strong>
+                  <span><Phone size={13} /> {account.phone || "No phone number"}</span>
+                </div>
+                <div className="category-fields">
+                  {usedCategories.length ? usedCategories.map((category) => (
+                    <span className={`category-badge-pill ${colorFor(category)}`} key={category}>
+                      {category}
+                    </span>
+                  )) : <span className="account-unused">Not used in a record</span>}
+                </div>
+                <div className="row-actions">
+                  <button onClick={() => onView(account)} aria-label={`View ${account.email}`} title="View account details">
+                    <Eye size={15} />
+                  </button>
+                  <button onClick={() => onEdit(account)} aria-label={`Edit ${account.email}`} title="Edit account">
+                    <Pencil size={15} />
+                  </button>
+                  <button onClick={() => onDelete(account)} aria-label={`Delete ${account.email}`} title="Delete account">
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </article>
+            );
+          })
+        )}
+      </div>
+    </section>
+  );
+}

@@ -18,12 +18,22 @@ export interface Category {
   customFields: CustomFieldDefinition[];
 }
 
+export interface Account {
+  id: string;
+  email: string;
+  phone: string;
+  password: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Subscription {
   id: string;
   name: string;
   renewalDate: string;
   eventType: EventType;
   category: string;
+  accountId?: string;
   customFields: CustomField[];
   visibleFieldIds?: string[];
   createdAt: string;
@@ -31,9 +41,11 @@ export interface Subscription {
 }
 
 export interface BackupPayload {
-  version: 1;
+  version: 1 | 2;
   exportedAt: string;
   subscriptions: Subscription[];
+  categories?: Category[];
+  accounts?: Account[];
 }
 
 export const emptySubscription: Omit<Subscription, "id" | "createdAt" | "updatedAt"> = {
@@ -41,5 +53,6 @@ export const emptySubscription: Omit<Subscription, "id" | "createdAt" | "updated
   renewalDate: "",
   eventType: "renewal",
   category: "",
+  accountId: "",
   customFields: [],
 };

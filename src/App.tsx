@@ -1,23 +1,31 @@
 import { useEffect, useMemo, useState } from "react";
 import React from "react";
 import {
+  bulkDeleteAccounts,
+  bulkDeleteCategories,
+  bulkDeleteSubscriptions,
   createBackup,
+  deleteAccount,
   deleteCategory,
   deleteSubscription,
   getCategories,
+  getAccounts,
   getSubscriptions,
   removeDemoSubscriptions,
   replaceSubscriptions,
   saveCategory,
+  saveAccount,
   saveSubscription,
 } from "./db";
 import {
   emptySubscription,
   type BackupPayload,
+  type Account,
   type Category,
   type Filter,
   type Subscription,
 } from "./types";
+import { daysUntil } from "./utils/date";
 
 /* ── Components ── */
 import Sidebar from "./components/layout/Sidebar";
@@ -25,21 +33,18 @@ import Topbar from "./components/layout/Topbar";
 import Overview from "./components/overview/Overview";
 import CalendarView from "./components/calendar/CalendarView";
 import CategoryManagement from "./components/categories/CategoryManagement";
+import AccountManagement from "./components/accounts/AccountManagement";
 import SubscriptionModal from "./components/modals/SubscriptionModal";
 import RecordDetails from "./components/modals/RecordDetails";
 import CategoryModal from "./components/modals/CategoryModal";
+import AccountDetailsModal from "./components/modals/AccountDetailsModal";
 import ConfirmDialog from "./components/modals/ConfirmDialog";
 import Toast from "./components/shared/Toast";
-import BackupView, { type BackupHistoryEntry } from "./components/backup/BackupView";
+import BackupView, { type BackupHistoryEntry, type BackupSelection } from "./components/backup/BackupView";
+import AccountModal from "./components/modals/AccountModal";
 
 /* ── Helpers ── */
 const dateOnly = new Date().toISOString().slice(0, 10);
-const daysUntil = (date: string) =>
-  Math.ceil(
-    (new Date(`${date}T12:00:00`).getTime() -
-      new Date(`${dateOnly}T12:00:00`).getTime()) /
-      86400000
-  );
 
 export default function App() {
   /* ── State ── */
@@ -47,16 +52,26 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
-  const [view, setView] = useState<"overview" | "calendar" | "categories" | "backup">("overview");
+  const [accountFilter, setAccountFilter] = useState("all");
+  const [view, setView] = useState<"overview" | "calendar" | "categories" | "accounts" | "backup">("overview");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Subscription | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [editingAccount, setEditingAccount] = useState<Account | null>(null);
+  const [viewingAccount, setViewingAccount] = useState<Account | null>(null);
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [toast, setToast] = useState("");
   const [calendarDate, setCalendarDate] = useState(() => new Date());
   const [fileRef, setFileRef] = useState<HTMLInputElement | null>(null);
+  const [importSelection, setImportSelection] = useState<BackupSelection>({
+    subscriptions: true,
+    categories: true,
+    accounts: true,
+  });
   const [details, setDetails] = useState<Subscription | null>(null);
   const [backupHistory, setBackupHistory] = useState<BackupHistoryEntry[]>(() => {
     try {
@@ -78,10 +93,12 @@ export default function App() {
     Promise.all([
       removeDemoSubscriptions().then(getSubscriptions),
       getCategories(),
+      getAccounts(),
     ])
-      .then(([loadedSubs, loadedCats]) => {
+      .then(([loadedSubs, loadedCats, loadedAccounts]) => {
         setSubscriptions(loadedSubs);
         setCategories(loadedCats);
+        setAccounts(loadedAccounts);
       })
       .catch(() => setToast("Could not load local data"));
   }, []);
@@ -124,23 +141,42 @@ export default function App() {
           categoryFilter === "all" ||
           item.category === categoryFilter ||
           catName === categoryFilter;
-        return matchesQuery && matchesFilter && matchesCategory;
+        const matchesAccount =
+          accountFilter === "all" ||
+          (accountFilter === "unlinked" && !item.accountId) ||
+          item.accountId === accountFilter;
+        return matchesQuery && matchesFilter && matchesCategory && matchesAccount;
       }),
-    [categories, categoryFilter, filter, query, subscriptions]
+    [accountFilter, categories, categoryFilter, filter, query, subscriptions]
   );
 
   /* ── Handlers ── */
-  const exportData = () => {
+  const exportData = (selection: BackupSelection) => {
     const fileName = `renewora-backup-${dateOnly}.json`;
+    const payload = {
+      ...createBackup(
+        selection.subscriptions ? subscriptions : [],
+        selection.categories ? categories : [],
+        selection.accounts ? accounts : []
+      ),
+      ...(selection.subscriptions ? {} : { subscriptions: undefined }),
+      ...(selection.categories ? {} : { categories: undefined }),
+      ...(selection.accounts ? {} : { accounts: undefined }),
+    };
     const historyEntry: BackupHistoryEntry = {
       id: crypto.randomUUID(),
       type: "export",
       fileName,
       date: new Date().toISOString(),
-      recordCount: subscriptions.length,
+      recordCount: selection.subscriptions ? subscriptions.length : undefined,
+      itemSummary: [
+        selection.subscriptions && `${subscriptions.length} records`,
+        selection.categories && `${categories.length} categories`,
+        selection.accounts && `${accounts.length} accounts`,
+      ].filter(Boolean).join(", "),
     };
     const url = URL.createObjectURL(
-      new Blob([JSON.stringify(createBackup(subscriptions), null, 2)], {
+      new Blob([JSON.stringify(payload, null, 2)], {
         type: "application/json",
       })
     );
@@ -156,22 +192,23 @@ export default function App() {
     setToast("Backup exported");
   };
 
-  const importData = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const importData = async (event: React.ChangeEvent<HTMLInputElement>, selection: BackupSelection) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
     try {
       const parsed: unknown = JSON.parse(await file.text());
+      if (!parsed || typeof parsed !== "object") throw new Error("Invalid backup format");
+      const backup = parsed as BackupPayload;
+      const incoming = selection.subscriptions ? backup.subscriptions : undefined;
+      const incomingCategories = selection.categories ? backup.categories : undefined;
+      const incomingAccounts = selection.accounts ? backup.accounts : undefined;
+      if (selection.subscriptions && !Array.isArray(incoming)) throw new Error("This backup has no records to import");
+      if (selection.categories && !Array.isArray(incomingCategories)) throw new Error("This backup has no categories to import");
+      if (selection.accounts && !Array.isArray(incomingAccounts)) throw new Error("This backup has no accounts to import");
+      const records = incoming ?? [];
       if (
-        !parsed ||
-        typeof parsed !== "object" ||
-        !("subscriptions" in parsed) ||
-        !Array.isArray((parsed as BackupPayload).subscriptions)
-      )
-        throw new Error("Invalid backup format");
-      const incoming = (parsed as BackupPayload).subscriptions;
-      if (
-        !incoming.every(
+        !records.every(
           (i) =>
             i &&
             typeof i === "object" &&
@@ -184,26 +221,59 @@ export default function App() {
         )
       )
         throw new Error("Some records are missing required fields");
-      const byId = new Map(subscriptions.map((s) => [s.id, s]));
-      incoming.forEach((s) => byId.set(s.id, s));
-      const merged = [...byId.values()];
-      await replaceSubscriptions(merged);
-      setSubscriptions(
-        merged.sort((a, b) => a.renewalDate.localeCompare(b.renewalDate))
-      );
+      if (selection.accounts) {
+        if (!incomingAccounts!.every((account) => account && typeof account.id === "string" && typeof account.email === "string" && (account.phone == null || typeof account.phone === "string") && (account.password == null || typeof account.password === "string"))) throw new Error("Some accounts are missing required fields");
+        const normalizedAccounts = incomingAccounts!.map((account) => ({
+          ...account,
+          phone: account.phone ?? "",
+          password: account.password ?? null,
+        }));
+        for (const account of normalizedAccounts) await saveAccount(account);
+        setAccounts((current) => {
+          const byId = new Map(current.map((item) => [item.id, item]));
+          normalizedAccounts.forEach((item) => byId.set(item.id, item));
+          return [...byId.values()].sort((a, b) => a.email.localeCompare(b.email));
+        });
+      }
+      if (selection.categories) {
+        if (!incomingCategories!.every((category) => category && typeof category.id === "string" && typeof category.name === "string" && Array.isArray(category.customFields))) throw new Error("Some categories are missing required fields");
+        for (const category of incomingCategories!) await saveCategory(category);
+        setCategories((current) => {
+          const byId = new Map(current.map((item) => [item.id, item]));
+          incomingCategories!.forEach((item) => byId.set(item.id, item));
+          return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+        });
+      }
+      if (selection.subscriptions) {
+        const validAccountIds = new Set((selection.accounts ? [...accounts, ...incomingAccounts!.map((account) => ({ ...account, phone: account.phone ?? "", password: account.password ?? null }))] : accounts).map((account) => account.id));
+        const byId = new Map(subscriptions.map((s) => [s.id, s]));
+        records.forEach((s) => byId.set(s.id, validAccountIds.has(s.accountId ?? "") ? s : { ...s, accountId: undefined }));
+        const merged = [...byId.values()];
+        await replaceSubscriptions(merged);
+        setSubscriptions(merged.sort((a, b) => a.renewalDate.localeCompare(b.renewalDate)));
+      }
       const historyEntry: BackupHistoryEntry = {
         id: crypto.randomUUID(),
         type: "import",
         fileName: file.name,
         date: new Date().toISOString(),
-        recordCount: incoming.length,
+        recordCount: selection.subscriptions ? records.length : undefined,
+        itemSummary: [
+          selection.subscriptions && `${records.length} records`,
+          selection.categories && `${incomingCategories!.length} categories`,
+          selection.accounts && `${incomingAccounts!.length} accounts`,
+        ].filter(Boolean).join(", "),
       };
       setBackupHistory((current) => [
         historyEntry,
         ...current,
       ].slice(0, 20));
       setToast(
-        `${incoming.length} record${incoming.length === 1 ? "" : "s"} imported`
+        `${[
+          selection.subscriptions && `${records.length} records`,
+          selection.categories && `${incomingCategories!.length} categories`,
+          selection.accounts && `${incomingAccounts!.length} accounts`,
+        ].filter(Boolean).join(", ")} imported`
       );
     } catch (err) {
       setToast(err instanceof Error ? err.message : "Could not import backup");
@@ -219,6 +289,19 @@ export default function App() {
         setSubscriptions((cur) => cur.filter((s) => s.id !== item.id));
         setConfirmDialog(null);
         setToast(`${item.name} deleted`);
+      },
+    });
+  };
+
+  const bulkRemoveSubscriptions = async (ids: string[]) => {
+    setConfirmDialog({
+      title: "Delete records?",
+      message: `Delete ${ids.length} selected record${ids.length === 1 ? "" : "s"}? This action cannot be undone.`,
+      onConfirm: async () => {
+        await bulkDeleteSubscriptions(ids);
+        setSubscriptions((cur) => cur.filter((s) => !ids.includes(s.id)));
+        setConfirmDialog(null);
+        setToast(`${ids.length} record${ids.length === 1 ? "" : "s"} deleted`);
       },
     });
   };
@@ -250,9 +333,54 @@ export default function App() {
     setModalOpen(true);
   };
 
-  const navigate = (next: "overview" | "calendar" | "categories" | "backup") => {
+  const navigate = (next: "overview" | "calendar" | "categories" | "accounts" | "backup") => {
     setView(next);
     setMobileNav(false);
+  };
+
+  const saveAccountData = async (data: Account) => {
+    const saved = await saveAccount(data);
+    setAccounts((current) =>
+      (current.some((account) => account.id === saved.id)
+        ? current.map((account) => account.id === saved.id ? saved : account)
+        : [...current, saved]).sort((a, b) => a.email.localeCompare(b.email))
+    );
+    setAccountModalOpen(false);
+    setToast(editingAccount ? "Account updated" : "Account added");
+  };
+
+  const removeAccount = async (account: Account) => {
+    setConfirmDialog({
+      title: "Delete account?",
+      message: `Delete ${account.email}? Records using it will remain without an account.`,
+      onConfirm: async () => {
+        await deleteAccount(account.id);
+        setAccounts((current) => current.filter((item) => item.id !== account.id));
+        setSubscriptions((current) => current.map((item) => item.accountId === account.id ? { ...item, accountId: undefined } : item));
+        setConfirmDialog(null);
+        setToast(`${account.email} deleted`);
+      },
+    });
+  };
+
+  const bulkRemoveAccounts = async (ids: string[]) => {
+    setConfirmDialog({
+      title: "Delete accounts?",
+      message: `Delete ${ids.length} selected account${ids.length === 1 ? "" : "s"}? Records using them will remain without an account.`,
+      onConfirm: async () => {
+        await bulkDeleteAccounts(ids);
+        setAccounts((current) => current.filter((item) => !ids.includes(item.id)));
+        setSubscriptions((current) =>
+          current.map((item) =>
+            item.accountId && ids.includes(item.accountId)
+              ? { ...item, accountId: undefined }
+              : item
+          )
+        );
+        setConfirmDialog(null);
+        setToast(`${ids.length} account${ids.length === 1 ? "" : "s"} deleted`);
+      },
+    });
   };
 
   const saveCategoryData = async (data: Category) => {
@@ -277,6 +405,19 @@ export default function App() {
         setCategories((cur) => cur.filter((c) => c.id !== category.id));
         setConfirmDialog(null);
         setToast(`${category.name} deleted`);
+      },
+    });
+  };
+
+  const bulkRemoveCategories = async (ids: string[]) => {
+    setConfirmDialog({
+      title: "Delete categories?",
+      message: `Delete ${ids.length} selected categor${ids.length === 1 ? "y" : "ies"}? Records using them will be kept.`,
+      onConfirm: async () => {
+        await bulkDeleteCategories(ids);
+        setCategories((cur) => cur.filter((c) => !ids.includes(c.id)));
+        setConfirmDialog(null);
+        setToast(`${ids.length} categor${ids.length === 1 ? "y" : "ies"} deleted`);
       },
     });
   };
@@ -325,16 +466,39 @@ export default function App() {
               setCategoryModalOpen(true);
             }}
             onDelete={removeCategory}
+            onBulkDelete={bulkRemoveCategories}
+          />
+        ) : view === "accounts" ? (
+          <AccountManagement
+            accounts={accounts}
+            categories={categories}
+            subscriptions={subscriptions}
+            onAdd={() => {
+              setEditingAccount(null);
+              setAccountModalOpen(true);
+            }}
+            onView={(account) => setViewingAccount(account)}
+            onEdit={(account) => {
+              setEditingAccount(account);
+              setAccountModalOpen(true);
+            }}
+            onDelete={removeAccount}
+            onBulkDelete={bulkRemoveAccounts}
           />
         ) : view === "backup" ? (
           <BackupView
             history={backupHistory}
-            onImport={() => fileRef?.click()}
+            counts={{ subscriptions: subscriptions.length, categories: categories.length, accounts: accounts.length }}
+            onImport={(selection) => {
+              setImportSelection(selection);
+              fileRef?.click();
+            }}
             onExport={exportData}
           />
         ) : (
           <Overview
             categories={categories}
+            accounts={accounts}
             subscriptions={subscriptions}
             filtered={filtered}
             query={query}
@@ -343,6 +507,8 @@ export default function App() {
             setFilter={setFilter}
             categoryFilter={categoryFilter}
             setCategoryFilter={setCategoryFilter}
+            accountFilter={accountFilter}
+            setAccountFilter={setAccountFilter}
             upcoming={upcoming}
             overdue={overdue}
             onAdd={openCreate}
@@ -352,6 +518,8 @@ export default function App() {
             }}
             onView={setDetails}
             onDelete={remove}
+            onBulkDelete={bulkRemoveSubscriptions}
+            onViewAccount={(account) => setViewingAccount(account)}
           />
         )}
       </main>
@@ -362,7 +530,7 @@ export default function App() {
         type="file"
         accept="application/json,.json"
         hidden
-        onChange={importData}
+        onChange={(event) => importData(event, importSelection)}
       />
 
       {/* Modals */}
@@ -370,8 +538,24 @@ export default function App() {
         <SubscriptionModal
           initial={editing}
           categories={categories}
+          accounts={accounts}
+          subscriptions={subscriptions}
           onClose={() => setModalOpen(false)}
           onSave={save}
+        />
+      )}
+
+      {viewingAccount && (
+        <AccountDetailsModal
+          account={viewingAccount}
+          categories={categories}
+          subscriptions={subscriptions}
+          onClose={() => setViewingAccount(null)}
+          onEdit={(account) => {
+            setViewingAccount(null);
+            setEditingAccount(account);
+            setAccountModalOpen(true);
+          }}
         />
       )}
 
@@ -389,6 +573,14 @@ export default function App() {
           initial={editingCategory}
           onClose={() => setCategoryModalOpen(false)}
           onSave={saveCategoryData}
+        />
+      )}
+
+      {accountModalOpen && (
+        <AccountModal
+          initial={editingAccount}
+          onClose={() => setAccountModalOpen(false)}
+          onSave={saveAccountData}
         />
       )}
 

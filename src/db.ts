@@ -1,4 +1,4 @@
-import type { BackupPayload, Category, Subscription } from "./types";
+import type { Account, BackupPayload, Category, Subscription } from "./types";
 
 const getDatabase = () => {
   if (!window.reneworaDatabase) {
@@ -23,6 +23,16 @@ export function deleteSubscription(id: string): Promise<void> {
   return getDatabase().deleteSubscription(id);
 }
 
+export async function bulkDeleteSubscriptions(ids: string[]): Promise<void> {
+  const db = getDatabase();
+  if (typeof db.bulkDeleteSubscriptions === "function") {
+    return db.bulkDeleteSubscriptions(ids);
+  }
+  for (const id of ids) {
+    await db.deleteSubscription(id);
+  }
+}
+
 export function replaceSubscriptions(subscriptions: Subscription[]): Promise<void> {
   return getDatabase().replaceSubscriptions(subscriptions);
 }
@@ -39,6 +49,48 @@ export function deleteCategory(id: string): Promise<void> {
   return getDatabase().deleteCategory(id);
 }
 
-export function createBackup(subscriptions: Subscription[]): BackupPayload {
-  return { version: 1, exportedAt: new Date().toISOString(), subscriptions };
+export async function bulkDeleteCategories(ids: string[]): Promise<void> {
+  const db = getDatabase();
+  if (typeof db.bulkDeleteCategories === "function") {
+    return db.bulkDeleteCategories(ids);
+  }
+  for (const id of ids) {
+    await db.deleteCategory(id);
+  }
+}
+
+export function getAccounts(): Promise<Account[]> {
+  return getDatabase().getAccounts();
+}
+
+export function saveAccount(account: Account): Promise<Account> {
+  return getDatabase().saveAccount(account);
+}
+
+export function deleteAccount(id: string): Promise<void> {
+  return getDatabase().deleteAccount(id);
+}
+
+export async function bulkDeleteAccounts(ids: string[]): Promise<void> {
+  const db = getDatabase();
+  if (typeof db.bulkDeleteAccounts === "function") {
+    return db.bulkDeleteAccounts(ids);
+  }
+  for (const id of ids) {
+    await db.deleteAccount(id);
+  }
+}
+
+export function createBackup(
+  subscriptions: Subscription[],
+  categories: Category[],
+  accounts: Account[]
+): BackupPayload {
+  return {
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    subscriptions,
+    categories,
+    accounts,
+  };
 }

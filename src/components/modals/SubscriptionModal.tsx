@@ -1,177 +1,33 @@
-import {
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  X,
-} from "lucide-react";
-import React, { useEffect, useRef, useState } from "react";
-import type { Category, EventType, Subscription } from "../../types";
+import { X } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import type { Account, Category, EventType, Subscription } from "../../types";
 import { emptySubscription } from "../../types";
+import CustomDatePicker from "../shared/CustomDatePicker";
+import CustomTimePicker from "../shared/CustomTimePicker";
 import SelectField from "../shared/SelectField";
+import { combineDateAndTime, parseDateAndTime } from "../../utils/date";
 
 interface SubscriptionModalProps {
   initial: Subscription | null;
   categories: Category[];
+  accounts: Account[];
+  subscriptions: Subscription[];
   onClose: () => void;
   onSave: (data: Subscription) => Promise<void>;
-}
-
-interface DatePickerProps {
-  value: string;
-  onChange: (value: string) => void;
-  error?: string;
-}
-
-const toDateParts = (value: string) => {
-  const [year, month, day] = value.split("-").map(Number);
-  return year && month && day
-    ? { year, month: month - 1, day }
-    : { year: new Date().getFullYear(), month: new Date().getMonth(), day: 0 };
-};
-
-const formatDateValue = (value: string) =>
-  value
-    ? new Intl.DateTimeFormat("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      }).format(new Date(`${value}T12:00:00`))
-    : "Select a date";
-
-function DatePicker({ value, onChange, error }: DatePickerProps) {
-  const initial = toDateParts(value);
-  const [open, setOpen] = useState(false);
-  const pickerRef = useRef<HTMLDivElement>(null);
-  const [visibleMonth, setVisibleMonth] = useState(
-    new Date(initial.year, initial.month, 1)
-  );
-  const year = visibleMonth.getFullYear();
-  const month = visibleMonth.getMonth();
-  const firstDay = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const selected = toDateParts(value);
-  const today = new Date();
-  const isSameDate = (day: number, date: { year: number; month: number; day: number }) =>
-    year === date.year && month === date.month && day === date.day;
-  const cells = [
-    ...Array(firstDay).fill(null),
-    ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
-  ];
-
-  useEffect(() => {
-    if (!open) return;
-    const closeOnOutsideClick = (event: MouseEvent) => {
-      if (!pickerRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", closeOnOutsideClick);
-    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
-  }, [open]);
-
-  const selectDate = (day: number) => {
-    onChange(
-      `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`
-    );
-    setOpen(false);
-  };
-
-  const selectToday = () => {
-    const todayValue = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(
-      2,
-      "0"
-    )}-${String(today.getDate()).padStart(2, "0")}`;
-    onChange(todayValue);
-    setVisibleMonth(new Date(today.getFullYear(), today.getMonth(), 1));
-    setOpen(false);
-  };
-
-  return (
-    <div className="custom-date-picker" ref={pickerRef}>
-      <button
-        type="button"
-        className={`custom-date-trigger ${!value ? "placeholder" : ""} ${
-          error ? "has-error" : ""
-        }`}
-        aria-label="Renewal or expiry date"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-      >
-        <span>{formatDateValue(value)}</span>
-        <CalendarDays size={16} aria-hidden="true" />
-      </button>
-      {open && (
-        <div className="custom-date-popover" role="dialog" aria-label="Choose date">
-          <div className="custom-date-header">
-            <button
-              type="button"
-              className="custom-date-nav"
-              onClick={() => setVisibleMonth(new Date(year, month - 1, 1))}
-              aria-label="Previous month"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <strong>
-              {new Intl.DateTimeFormat("en-US", {
-                month: "long",
-                year: "numeric",
-              }).format(visibleMonth)}
-            </strong>
-            <button
-              type="button"
-              className="custom-date-nav"
-              onClick={() => setVisibleMonth(new Date(year, month + 1, 1))}
-              aria-label="Next month"
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-          <div className="custom-date-weekdays">
-            {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
-              <span key={day}>{day}</span>
-            ))}
-          </div>
-          <div className="custom-date-grid">
-            {cells.map((day, index) =>
-              day ? (
-                <button
-                  type="button"
-                  className={`custom-date-day ${
-                    isSameDate(day, selected) ? "selected" : ""
-                  } ${
-                    isSameDate(day, {
-                      year: today.getFullYear(),
-                      month: today.getMonth(),
-                      day: today.getDate(),
-                    })
-                      ? "today"
-                      : ""
-                  }`}
-                  key={`${year}-${month}-${day}`}
-                  onClick={() => selectDate(day)}
-                >
-                  {day}
-                </button>
-              ) : (
-                <span className="custom-date-day-empty" key={`empty-${index}`} />
-              )
-            )}
-          </div>
-          <button type="button" className="custom-date-today" onClick={selectToday}>
-            Today
-          </button>
-        </div>
-      )}
-      {error && <span className="field-error">{error}</span>}
-    </div>
-  );
 }
 
 export default function SubscriptionModal({
   initial,
   categories,
+  accounts,
+  subscriptions,
   onClose,
   onSave,
 }: SubscriptionModalProps) {
+  const parsedInitial = parseDateAndTime(initial?.renewalDate ?? "");
+  const [datePart, setDatePart] = useState(parsedInitial.date);
+  const [timePart, setTimePart] = useState(parsedInitial.time);
+
   const [form, setForm] = useState(() => {
     if (!initial) {
       const category = categories[0];
@@ -212,10 +68,42 @@ export default function SubscriptionModal({
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<{
     category?: string;
+    accountId?: string;
     renewalDate?: string;
   }>({});
+
   const selectedCategory = categories.find((c) => c.id === form.category);
   const fieldsAreDefined = Boolean(selectedCategory);
+
+  // An account can only be associated with one record per category
+  const usedAccountIdsForCategory = useMemo(() => {
+    if (!form.category) return new Set<string>();
+    return new Set(
+      subscriptions
+        .filter(
+          (s) =>
+            s.id !== initial?.id &&
+            (s.category === form.category ||
+              (selectedCategory && s.category === selectedCategory.name)) &&
+            Boolean(s.accountId)
+        )
+        .map((s) => s.accountId!)
+    );
+  }, [form.category, initial?.id, selectedCategory, subscriptions]);
+
+  const accountOptions = useMemo(() => {
+    return accounts.map((account) => {
+      const isUsed = usedAccountIdsForCategory.has(account.id);
+      return {
+        value: account.id,
+        label: isUsed ? `${account.email} (In use for this category)` : account.email,
+        sublabel: isUsed
+          ? "Account already assigned to a record in this category"
+          : undefined,
+        disabled: isUsed,
+      };
+    });
+  }, [accounts, usedAccountIdsForCategory]);
 
   const selectCategory = (categoryId: string) => {
     const nextCategory = categories.find((c) => c.id === categoryId);
@@ -232,26 +120,66 @@ export default function SubscriptionModal({
           })
         : current.customFields,
     }));
-    setErrors((current) => ({ ...current, category: undefined }));
+    setErrors((current) => ({
+      ...current,
+      category: undefined,
+      accountId: undefined,
+    }));
+  };
+
+  const handleDateChange = (newDate: string) => {
+    setDatePart(newDate);
+    setForm((cur) => ({
+      ...cur,
+      renewalDate: combineDateAndTime(newDate, timePart),
+    }));
+    setErrors((current) => ({ ...current, renewalDate: undefined }));
+  };
+
+  const handleTimeChange = (newTime: string) => {
+    setTimePart(newTime);
+    setForm((cur) => ({
+      ...cur,
+      renewalDate: combineDateAndTime(datePart, newTime),
+    }));
   };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    const isAccountDuplicate =
+      form.accountId && usedAccountIdsForCategory.has(form.accountId);
+
     const nextErrors = {
       category: form.category ? undefined : "Choose a category to continue.",
-      renewalDate: form.renewalDate ? undefined : "Choose a date to continue.",
+      accountId: !form.accountId
+        ? "Choose an account to continue."
+        : isAccountDuplicate
+        ? "This account already has a record for this category."
+        : undefined,
+      renewalDate: datePart ? undefined : "Choose a date to continue.",
     };
     setErrors(nextErrors);
-    if (nextErrors.category || nextErrors.renewalDate) return;
+    if (nextErrors.category || nextErrors.accountId || nextErrors.renewalDate) return;
+
     setSaving(true);
     try {
+      const fullRenewalDate = combineDateAndTime(datePart, timePart);
       await onSave({
         ...form,
+        renewalDate: fullRenewalDate,
         name: selectedCategory?.name ?? form.name,
         id: initial?.id ?? crypto.randomUUID(),
         createdAt: initial?.createdAt ?? new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       });
+    } catch (err) {
+      setErrors((current) => ({
+        ...current,
+        accountId:
+          err instanceof Error && /unique/i.test(err.message)
+            ? "This account already has a record for this category."
+            : current.accountId,
+      }));
     } finally {
       setSaving(false);
     }
@@ -279,11 +207,35 @@ export default function SubscriptionModal({
         {/* Form Fields */}
         <div className="form-grid">
           <div className="form-field">
+            Account
+            <SelectField
+              value={form.accountId ?? ""}
+              placeholder="Select an account"
+              aria-label="Account"
+              options={accountOptions}
+              searchable={true}
+              searchPlaceholder="Search account email..."
+              onChange={(value) => {
+                setForm((cur) => ({ ...cur, accountId: value }));
+                setErrors((current) => ({
+                  ...current,
+                  accountId: usedAccountIdsForCategory.has(value)
+                    ? "This account already has a record for this category."
+                    : undefined,
+                }));
+              }}
+              error={errors.accountId}
+            />
+          </div>
+
+          <div className="form-field">
             Category
             <SelectField
               value={form.category}
               placeholder="Select a category"
               aria-label="Category"
+              searchable={true}
+              searchPlaceholder="Search category..."
               options={categories.map((category) => ({
                 value: category.id,
                 label: category.name,
@@ -293,19 +245,26 @@ export default function SubscriptionModal({
               error={errors.category}
             />
           </div>
+
           <div className="form-field">
             Date
-            <DatePicker
-              value={form.renewalDate}
-              onChange={(value) =>
-                {
-                  setForm((cur) => ({ ...cur, renewalDate: value }));
-                  setErrors((current) => ({ ...current, renewalDate: undefined }));
-                }
-              }
+            <CustomDatePicker
+              value={datePart}
+              onChange={handleDateChange}
               error={errors.renewalDate}
             />
           </div>
+
+          <div className="form-field">
+            Time (Optional)
+            <CustomTimePicker
+              value={timePart}
+              onChange={handleTimeChange}
+              placeholder="Select time (Optional)"
+              aria-label="Renewal or expiry time"
+            />
+          </div>
+
           <div className="form-field">
             Event type
             <SelectField
