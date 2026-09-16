@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import type { Account, Category, Subscription } from "../../types";
 import CustomCheckbox from "../shared/CustomCheckbox";
 import Pagination from "../shared/Pagination";
+import SelectField from "../shared/SelectField";
 
 const PAGE_SIZE = 10;
 
@@ -33,8 +34,9 @@ export default function AccountManagement({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [currentPage, setCurrentPage] = useState(1);
   const [query, setQuery] = useState("");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const normalizedQuery = query.trim().toLowerCase();
-  const filteredAccounts = normalizedQuery
+  const matchingAccounts = normalizedQuery
     ? accounts.filter((account) =>
         [account.email, account.phone ?? ""]
           .join(" ")
@@ -42,6 +44,11 @@ export default function AccountManagement({
           .includes(normalizedQuery)
       )
     : accounts;
+  const filteredAccounts = [...matchingAccounts].sort((a, b) =>
+    sortOrder === "asc"
+      ? a.email.localeCompare(b.email)
+      : b.email.localeCompare(a.email)
+  );
   const totalPages = Math.max(1, Math.ceil(filteredAccounts.length / PAGE_SIZE));
   const visibleAccounts = filteredAccounts.slice(
     (currentPage - 1) * PAGE_SIZE,
@@ -50,7 +57,7 @@ export default function AccountManagement({
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [query]);
+  }, [query, sortOrder]);
 
   useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
@@ -104,6 +111,21 @@ export default function AccountManagement({
             aria-label="Search accounts"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+        <div className="toolbar-filter">
+          <span className="toolbar-filter-label">Sort</span>
+          <SelectField
+            value={sortOrder}
+            onChange={(value) => {
+              if (value === "asc" || value === "desc") setSortOrder(value);
+            }}
+            aria-label="Sort accounts alphabetically"
+            options={[
+              { value: "asc", label: "A to Z" },
+              { value: "desc", label: "Z to A" },
+            ]}
+            menuClassName="toolbar-filter-menu"
           />
         </div>
       </div>
