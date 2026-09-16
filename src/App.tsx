@@ -188,7 +188,7 @@ export default function App() {
     setBackupHistory((current) => [
       historyEntry,
       ...current,
-    ].slice(0, 20));
+    ].slice(0, 50));
     setToast("Backup exported");
   };
 
@@ -267,7 +267,7 @@ export default function App() {
       setBackupHistory((current) => [
         historyEntry,
         ...current,
-      ].slice(0, 20));
+      ].slice(0, 50));
       setToast(
         `${[
           selection.subscriptions && `${records.length} records`,

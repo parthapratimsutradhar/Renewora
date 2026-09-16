@@ -1141,6 +1141,9 @@ button {
 
 .backup-history-count {
   margin-left: auto;
+  max-width: 48%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

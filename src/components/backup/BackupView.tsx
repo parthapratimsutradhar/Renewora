@@ -144,11 +144,12 @@ export default function BackupView({ history, counts, onImport, onExport }: Back
                 <span className={`backup-history-tag ${entry.type}`}>
                   {entry.type === "export" ? "Export" : "Import"}
                 </span>
-                {entry.recordCount !== undefined && (
-                  <span className="backup-history-count">
-                      {entry.itemSummary ?? `${entry.recordCount} record${entry.recordCount === 1 ? "" : "s"}`}
-                  </span>
-                )}
+                <span className="backup-history-count">
+                  {entry.itemSummary ??
+                    (entry.recordCount !== undefined
+                      ? `${entry.recordCount} record${entry.recordCount === 1 ? "" : "s"}`
+                      : "No item details")}
+                </span>
               </div>
             ))}
           </div>
