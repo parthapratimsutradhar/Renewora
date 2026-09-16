@@ -1,4 +1,4 @@
-import { Eye, Mail, Pencil, Phone, Plus, Trash2, UserRound, X } from "lucide-react";
+import { Eye, Mail, Pencil, Phone, Plus, Search, Trash2, UserRound, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import type { Account, Category, Subscription } from "../../types";
 import CustomCheckbox from "../shared/CustomCheckbox";
@@ -32,11 +32,25 @@ export default function AccountManagement({
 }: AccountManagementProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [currentPage, setCurrentPage] = useState(1);
-  const totalPages = Math.max(1, Math.ceil(accounts.length / PAGE_SIZE));
-  const visibleAccounts = accounts.slice(
+  const [query, setQuery] = useState("");
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredAccounts = normalizedQuery
+    ? accounts.filter((account) =>
+        [account.email, account.phone ?? ""]
+          .join(" ")
+          .toLowerCase()
+          .includes(normalizedQuery)
+      )
+    : accounts;
+  const totalPages = Math.max(1, Math.ceil(filteredAccounts.length / PAGE_SIZE));
+  const visibleAccounts = filteredAccounts.slice(
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
   );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [query]);
 
   useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
@@ -52,13 +66,14 @@ export default function AccountManagement({
   };
 
   const areAllSelected =
-    accounts.length > 0 && accounts.every((acc) => selectedIds.has(acc.id));
+    filteredAccounts.length > 0 &&
+    filteredAccounts.every((acc) => selectedIds.has(acc.id));
 
   const toggleSelectAll = () => {
     if (areAllSelected) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(accounts.map((a) => a.id)));
+      setSelectedIds(new Set(filteredAccounts.map((a) => a.id)));
     }
   };
 
@@ -79,6 +94,18 @@ export default function AccountManagement({
         <button className="primary-button" onClick={onAdd}>
           <Plus size={18} /> Add account
         </button>
+      </div>
+
+      <div className="toolbar">
+        <div className="search-box">
+          <Search size={17} />
+          <input
+            placeholder="Search accounts..."
+            aria-label="Search accounts"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
       </div>
 
       {/* Bulk Action Bar */}
@@ -107,7 +134,7 @@ export default function AccountManagement({
       )}
 
       {/* Master Select Header */}
-      {accounts.length > 0 && (
+      {filteredAccounts.length > 0 && (
         <div className="list-selection-header">
           <label className="select-all-label">
             <CustomCheckbox
@@ -115,7 +142,7 @@ export default function AccountManagement({
               onChange={toggleSelectAll}
               aria-label="Select all accounts"
             />
-            <span>Select all ({accounts.length})</span>
+            <span>Select all ({filteredAccounts.length})</span>
           </label>
         </div>
       )}
@@ -129,6 +156,12 @@ export default function AccountManagement({
             <button className="secondary-button" onClick={onAdd}>
               <Plus size={16} /> Add account
             </button>
+          </div>
+        ) : filteredAccounts.length === 0 ? (
+          <div className="empty-state">
+            <Search size={32} />
+            <h3>No matching accounts</h3>
+            <p>Try a different search term.</p>
           </div>
         ) : (
           visibleAccounts.map((account, index) => {
@@ -192,7 +225,7 @@ export default function AccountManagement({
 
       <Pagination
         currentPage={currentPage}
-        totalItems={accounts.length}
+        totalItems={filteredAccounts.length}
         pageSize={PAGE_SIZE}
         onPageChange={setCurrentPage}
       />

@@ -1,4 +1,4 @@
-import { FolderCog, Pencil, Plus, Trash2, X } from "lucide-react";
+import { FolderCog, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import type { Category } from "../../types";
 import CustomCheckbox from "../shared/CustomCheckbox";
@@ -29,11 +29,25 @@ export default function CategoryManagement({
 }: CategoryManagementProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [currentPage, setCurrentPage] = useState(1);
-  const totalPages = Math.max(1, Math.ceil(categories.length / PAGE_SIZE));
-  const visibleCategories = categories.slice(
+  const [query, setQuery] = useState("");
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredCategories = normalizedQuery
+    ? categories.filter((category) =>
+        [category.name, ...category.customFields.map((field) => field.label)]
+          .join(" ")
+          .toLowerCase()
+          .includes(normalizedQuery)
+      )
+    : categories;
+  const totalPages = Math.max(1, Math.ceil(filteredCategories.length / PAGE_SIZE));
+  const visibleCategories = filteredCategories.slice(
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
   );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [query]);
 
   useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
@@ -52,13 +66,14 @@ export default function CategoryManagement({
   };
 
   const areAllSelected =
-    categories.length > 0 && categories.every((cat) => selectedIds.has(cat.id));
+    filteredCategories.length > 0 &&
+    filteredCategories.every((cat) => selectedIds.has(cat.id));
 
   const toggleSelectAll = () => {
     if (areAllSelected) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(categories.map((c) => c.id)));
+      setSelectedIds(new Set(filteredCategories.map((c) => c.id)));
     }
   };
 
@@ -84,6 +99,18 @@ export default function CategoryManagement({
         <button className="primary-button" onClick={onAdd}>
           <Plus size={18} /> Add category
         </button>
+      </div>
+
+      <div className="toolbar">
+        <div className="search-box">
+          <Search size={17} />
+          <input
+            placeholder="Search categories..."
+            aria-label="Search categories"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
       </div>
 
       {/* Bulk Action Bar */}
@@ -112,7 +139,7 @@ export default function CategoryManagement({
       )}
 
       {/* Master Select Header */}
-      {categories.length > 0 && (
+      {filteredCategories.length > 0 && (
         <div className="list-selection-header">
           <label className="select-all-label">
             <CustomCheckbox
@@ -120,7 +147,7 @@ export default function CategoryManagement({
               onChange={toggleSelectAll}
               aria-label="Select all categories"
             />
-            <span>Select all ({categories.length})</span>
+            <span>Select all ({filteredCategories.length})</span>
           </label>
         </div>
       )}
@@ -135,6 +162,12 @@ export default function CategoryManagement({
             <button className="secondary-button" onClick={onAdd}>
               <Plus size={16} /> Add category
             </button>
+          </div>
+        ) : filteredCategories.length === 0 ? (
+          <div className="empty-state">
+            <Search size={32} />
+            <h3>No matching categories</h3>
+            <p>Try a different search term.</p>
           </div>
         ) : (
           visibleCategories.map((category, index) => {
@@ -203,7 +236,7 @@ export default function CategoryManagement({
 
       <Pagination
         currentPage={currentPage}
-        totalItems={categories.length}
+        totalItems={filteredCategories.length}
         pageSize={PAGE_SIZE}
         onPageChange={setCurrentPage}
       />
