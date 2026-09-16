@@ -35,6 +35,15 @@ export default function AccountManagement({
   const [currentPage, setCurrentPage] = useState(1);
   const [query, setQuery] = useState("");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [usageSort, setUsageSort] = useState<"used" | "unused" | "alpha">("used");
+  const getUsedCategories = (accountId: string) => [...new Set(
+    subscriptions
+      .filter((record) => record.accountId === accountId)
+      .map((record) => categories.find((category) => category.id === record.category)?.name ?? record.category)
+      .filter(Boolean)
+  )];
+  const accountUsage = new Map(accounts.map((account) => [account.id, getUsedCategories(account.id)]));
   const normalizedQuery = query.trim().toLowerCase();
   const matchingAccounts = normalizedQuery
     ? accounts.filter((account) =>
@@ -44,11 +53,23 @@ export default function AccountManagement({
           .includes(normalizedQuery)
       )
     : accounts;
-  const filteredAccounts = [...matchingAccounts].sort((a, b) =>
-    sortOrder === "asc"
+  const selectedCategory = categories.find((category) => category.id === categoryFilter);
+  const isUsedInScope = (accountId: string) => {
+    const usedCategories = accountUsage.get(accountId) ?? [];
+    return categoryFilter === "all"
+      ? usedCategories.length > 0
+      : usedCategories.includes(selectedCategory?.name ?? categoryFilter);
+  };
+  const filteredAccounts = [...matchingAccounts].sort((a, b) => {
+    if (usageSort !== "alpha") {
+      const aUsed = isUsedInScope(a.id);
+      const bUsed = isUsedInScope(b.id);
+      if (aUsed !== bUsed) return usageSort === "used" ? (aUsed ? -1 : 1) : aUsed ? 1 : -1;
+    }
+    return sortOrder === "asc"
       ? a.email.localeCompare(b.email)
-      : b.email.localeCompare(a.email)
-  );
+      : b.email.localeCompare(a.email);
+  });
   const totalPages = Math.max(1, Math.ceil(filteredAccounts.length / PAGE_SIZE));
   const visibleAccounts = filteredAccounts.slice(
     (currentPage - 1) * PAGE_SIZE,
@@ -57,7 +78,7 @@ export default function AccountManagement({
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [query, sortOrder]);
+  }, [query, sortOrder, categoryFilter, usageSort]);
 
   useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
@@ -128,6 +149,42 @@ export default function AccountManagement({
             menuClassName="toolbar-filter-menu"
           />
         </div>
+        <div className="toolbar-filter">
+          <span className="toolbar-filter-label">Category</span>
+          <SelectField
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+            aria-label="Filter accounts by category"
+            searchable={true}
+            searchPlaceholder="Search category..."
+            options={[
+              { value: "all", label: "All categories" },
+              ...categories
+                .slice()
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((category) => ({ value: category.id, label: category.name })),
+            ]}
+            menuClassName="toolbar-filter-menu"
+          />
+        </div>
+        <div className="toolbar-filter">
+          <span className="toolbar-filter-label">Usage</span>
+          <SelectField
+            value={usageSort}
+            onChange={(value) => {
+              if (value === "used" || value === "unused" || value === "alpha") {
+                setUsageSort(value);
+              }
+            }}
+            aria-label="Sort accounts by category usage"
+            options={[
+              { value: "used", label: "Used first" },
+              { value: "unused", label: "Not used first" },
+              { value: "alpha", label: "Alphabetical only" },
+            ]}
+            menuClassName="toolbar-filter-menu"
+          />
+        </div>
       </div>
 
       {/* Bulk Action Bar */}
@@ -188,12 +245,8 @@ export default function AccountManagement({
         ) : (
           visibleAccounts.map((account, index) => {
             const isSelected = selectedIds.has(account.id);
-            const usedCategories = [...new Set(
-              subscriptions
-                .filter((record) => record.accountId === account.id)
-                .map((record) => categories.find((category) => category.id === record.category)?.name ?? record.category)
-                .filter(Boolean)
-            )];
+            const usedCategories = accountUsage.get(account.id) ?? [];
+            const isUsedInSelectedScope = isUsedInScope(account.id);
 
             return (
               <article
@@ -226,7 +279,11 @@ export default function AccountManagement({
                     <span className={`category-badge-pill ${colorFor(category)}`} key={category}>
                       {category}
                     </span>
-                  )) : <span className="account-unused">Not used in a record</span>}
+                  )) : <span className="account-unused">
+                    {categoryFilter === "all" || isUsedInSelectedScope
+                      ? "Not used in a record"
+                      : `Not used in ${selectedCategory?.name ?? "this category"}`}
+                  </span>}
                 </div>
                 <div className="row-actions">
                   <button onClick={() => onView(account)} aria-label={`View ${account.email}`} title="View account details">
