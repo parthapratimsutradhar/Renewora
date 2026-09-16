@@ -1,6 +1,11 @@
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import React from "react";
 import type { Subscription } from "../../types";
+import SelectField from "../shared/SelectField";
+
+const MONTHS = Array.from({ length: 12 }, (_, index) =>
+  new Intl.DateTimeFormat("en-US", { month: "long" }).format(new Date(2020, index, 1))
+);
 
 interface CalendarViewProps {
   subscriptions: Subscription[];
@@ -26,19 +31,16 @@ export default function CalendarView({
   const isCurrentMonth = year === todayYear && month === todayMonth;
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const monthLabel = new Intl.DateTimeFormat("en-US", {
-    month: "long",
-    year: "numeric",
-  }).format(calendarDate);
   const cells = [
     ...Array(firstDay).fill(null),
     ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
   ];
-  const todayLabel = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(today);
+  const firstYear = Math.min(todayYear - 10, year);
+  const lastYear = Math.max(todayYear + 10, year);
+  const yearOptions = Array.from(
+    { length: lastYear - firstYear + 1 },
+    (_, index) => firstYear + index
+  );
 
   return (
     <section className="content">
@@ -62,17 +64,38 @@ export default function CalendarView({
       <div className="calendar-card">
         <div className="calendar-toolbar">
           <button
-            className="secondary-button"
+            className="secondary-button calendar-nav-button"
             aria-label="Go to previous month"
             onClick={() => setCalendarDate(new Date(year, month - 1, 1))}
           >
             <ChevronLeft size={16} /> Previous
           </button>
           <div className="calendar-month-heading">
-            <h2>{monthLabel}</h2>
-            <span className="calendar-today-label">
-              <CalendarDays size={14} /> Today: {todayLabel}
-            </span>
+            <div className="calendar-title">
+              <span className="calendar-title-icon"><CalendarDays size={17} /></span>
+            </div>
+            <div className="calendar-date-selectors" aria-label="Choose calendar month and year">
+              <SelectField
+                value={String(month)}
+                aria-label="Choose calendar month"
+                options={MONTHS.map((monthName, index) => ({
+                  value: String(index),
+                  label: monthName,
+                }))}
+                onChange={(value) => setCalendarDate(new Date(year, Number(value), 1))}
+                menuClassName="calendar-picker-menu"
+              />
+              <SelectField
+                value={String(year)}
+                aria-label="Choose calendar year"
+                options={yearOptions.map((optionYear) => ({
+                  value: String(optionYear),
+                  label: String(optionYear),
+                }))}
+                onChange={(value) => setCalendarDate(new Date(Number(value), month, 1))}
+                menuClassName="calendar-picker-menu calendar-year-menu"
+              />
+            </div>
           </div>
           <div className="calendar-navigation">
             <button
@@ -83,7 +106,7 @@ export default function CalendarView({
               Today
             </button>
             <button
-              className="secondary-button"
+              className="secondary-button calendar-nav-button"
               aria-label="Go to next month"
               onClick={() => setCalendarDate(new Date(year, month + 1, 1))}
             >

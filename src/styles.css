@@ -1886,20 +1886,84 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   margin-bottom: 24px;
 }
 
 .calendar-month-heading {
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
 }
 
-.calendar-month-heading h2 {
+.calendar-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: max-content;
+}
+
+.calendar-title-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.12);
+}
+
+.calendar-title h2 {
   margin: 0;
   color: #f1f5f9;
+  font-size: 1.05rem;
+  font-weight: 750;
+  letter-spacing: -0.2px;
+}
+
+.calendar-date-selectors {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.calendar-date-selectors .custom-select {
+  width: 126px;
+}
+
+.calendar-date-selectors .custom-select:last-child {
+  width: 88px;
+}
+
+.calendar-date-selectors .custom-select-trigger {
+  min-height: 38px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.045);
+  font-size: 0.8125rem;
   font-weight: 700;
-  font-size: 1.25rem;
+}
+
+.calendar-date-selectors .custom-select-trigger:hover,
+.calendar-date-selectors .custom-select-trigger[aria-expanded="true"] {
+  border-color: rgba(139, 92, 246, 0.55);
+  background: rgba(139, 92, 246, 0.12);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.08);
+}
+
+.calendar-picker-menu {
+  min-width: 126px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.calendar-year-menu {
+  min-width: 88px;
 }
 
 .calendar-today-label {
@@ -1916,6 +1980,11 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 0 0 auto;
+}
+
+.calendar-nav-button {
+  white-space: nowrap;
 }
 
 .calendar-today-button:disabled {
@@ -2765,7 +2834,17 @@ button {
   .calendar-month-heading {
     order: -1;
     width: 100%;
-    justify-content: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .calendar-date-selectors {
+    margin-left: auto;
+  }
+
+  .calendar-title {
+    min-width: 0;
   }
 
   .calendar-navigation {
