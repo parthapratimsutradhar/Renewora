@@ -2774,6 +2774,11 @@ button {
   background: rgba(139, 92, 246, 0.08);
 }
 
+.custom-select-option.highlighted {
+  background: rgba(139, 92, 246, 0.14);
+  color: #e2e8f0;
+}
+
 .time-preset-btn.active {
   border-color: #8b5cf6;
   background: rgba(139, 92, 246, 0.2);
