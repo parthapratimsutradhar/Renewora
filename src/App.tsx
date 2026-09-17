@@ -486,6 +486,7 @@ export default function App() {
         {view === "calendar" ? (
           <CalendarView
             subscriptions={subscriptions}
+            accounts={accounts}
             onAdd={openCreate}
             onSelect={(item) => setDetails(item)}
             calendarDate={calendarDate}

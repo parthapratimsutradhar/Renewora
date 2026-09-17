@@ -1,7 +1,8 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import React from "react";
-import type { Subscription } from "../../types";
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import React, { useState } from "react";
+import type { Account, Subscription } from "../../types";
 import SelectField from "../shared/SelectField";
+import { formatDateOnly, formatDateTime } from "../../utils/date";
 
 const MONTHS = Array.from({ length: 12 }, (_, index) =>
   new Intl.DateTimeFormat("en-US", { month: "long" }).format(new Date(2020, index, 1))
@@ -9,6 +10,7 @@ const MONTHS = Array.from({ length: 12 }, (_, index) =>
 
 interface CalendarViewProps {
   subscriptions: Subscription[];
+  accounts: Account[];
   onAdd: () => void;
   onSelect: (item: Subscription) => void;
   calendarDate: Date;
@@ -17,11 +19,13 @@ interface CalendarViewProps {
 
 export default function CalendarView({
   subscriptions,
+  accounts,
   onAdd,
   onSelect,
   calendarDate,
   setCalendarDate,
 }: CalendarViewProps) {
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const year = calendarDate.getFullYear();
   const month = calendarDate.getMonth();
   const today = new Date();
@@ -41,6 +45,27 @@ export default function CalendarView({
     { length: lastYear - firstYear + 1 },
     (_, index) => firstYear + index
   );
+  const selectedDateRecords = selectedDate
+    ? subscriptions.filter((subscription) => subscription.renewalDate.split("T")[0] === selectedDate)
+    : [];
+  const selectRecord = (item: Subscription) => {
+    setSelectedDate(null);
+    onSelect(item);
+  };
+  const reminderLabel = (item: Subscription) => {
+    if (!item.reminder) return "No reminder";
+    if (item.reminder.mode === "specific") {
+      return `Reminder: ${formatDateTime(item.reminder.remindAt)}`;
+    }
+    if (item.reminder.offsetMonths) {
+      return `Reminder: ${item.reminder.offsetMonths} month${item.reminder.offsetMonths === 1 ? "" : "s"} before`;
+    }
+    const minutes = item.reminder.offsetMinutes;
+    const amount = minutes >= 1440 ? `${minutes / 1440} day${minutes === 1440 ? "" : "s"}`
+      : minutes >= 60 ? `${minutes / 60} hour${minutes === 60 ? "" : "s"}`
+        : `${minutes} minute${minutes === 1 ? "" : "s"}`;
+    return `Reminder: ${amount} before`;
+  };
 
   return (
     <section className="content">
@@ -64,7 +89,8 @@ export default function CalendarView({
       <div className="calendar-card">
         <div className="calendar-toolbar">
           <button
-            className="secondary-button calendar-nav-button"
+            className="secondary-button calendar-nav-button ui-tooltip"
+            data-tooltip="Previous month"
             aria-label="Go to previous month"
             onClick={() => setCalendarDate(new Date(year, month - 1, 1))}
           >
@@ -99,14 +125,16 @@ export default function CalendarView({
           </div>
           <div className="calendar-navigation">
             <button
-              className="secondary-button calendar-today-button"
+              className="secondary-button calendar-today-button ui-tooltip"
+              data-tooltip="Go to today"
               onClick={() => setCalendarDate(new Date(todayYear, todayMonth, 1))}
               disabled={isCurrentMonth}
             >
               Today
             </button>
             <button
-              className="secondary-button calendar-nav-button"
+              className="secondary-button calendar-nav-button ui-tooltip"
+              data-tooltip="Next month"
               aria-label="Go to next month"
               onClick={() => setCalendarDate(new Date(year, month + 1, 1))}
             >
@@ -132,11 +160,19 @@ export default function CalendarView({
 
             return (
               <div
-                className={`calendar-day ${day ? "" : "calendar-day-empty"} ${
-                  day && isCurrentMonth && day === todayDate ? "calendar-day-today" : ""
-                }`}
+                className={`calendar-day ${day ? "" : "calendar-day-empty"} ${day && isCurrentMonth && day === todayDate ? "calendar-day-today" : ""
+                  }`}
                 aria-current={day && isCurrentMonth && day === todayDate ? "date" : undefined}
-                key={`${date}-${index}`}
+                  onClick={() => day && setSelectedDate(date)}
+                  role={day ? "button" : undefined}
+                  tabIndex={day ? 0 : undefined}
+                  onKeyDown={(event) => {
+                    if (day && (event.key === "Enter" || event.key === " ")) {
+                      event.preventDefault();
+                      setSelectedDate(date);
+                    }
+                  }}
+                  key={`${date}-${index}`}
               >
                 {day && (
                   <>
@@ -146,25 +182,43 @@ export default function CalendarView({
                         <span className="calendar-day-today-label">Today</span>
                       )}
                     </strong>
-                    {events.map((item) => {
-                      const timePart = item.renewalDate.includes("T")
-                        ? item.renewalDate.split("T")[1].slice(0, 5)
-                        : "";
-                      return (
-                        <button
-                          className={`calendar-event ${item.eventType}`}
-                          key={item.id}
-                          title={`${item.eventType === "expiry" ? "Expiry" : "Renewal"}: ${item.name}${
-                            timePart ? ` at ${timePart}` : ""
-                          }`}
-                          onClick={() => onSelect(item)}
+                    <div className="calendar-events">
+                      {events.slice(0, 3).map((item) => {
+                        const timePart = item.renewalDate.includes("T")
+                          ? item.renewalDate.split("T")[1].slice(0, 5)
+                          : "";
+                        return (
+                          <button
+                            className={`calendar-event ${item.eventType} ui-tooltip`}
+                            key={item.id}
+                            data-tooltip={`${item.eventType === "expiry" ? "Expiry" : "Renewal"}: ${item.name}${timePart ? ` at ${timePart}` : ""
+                              } · ${accounts.find((account) => account.id === item.accountId)?.email ?? "No account"} · ${reminderLabel(item)
+                              }`}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              selectRecord(item);
+                            }}
+                          >
+                            <span className="calendar-event-content">
+                              <b>{item.eventType === "expiry" ? "Expiry" : "Renewal"}</b>{" "}
+                              {item.name}
+                              {timePart && <span className="calendar-event-time">({timePart})</span>}
+                            </span>
+                          </button>
+                        );
+                      })}
+                      {events.length > 3 && (
+                        <span
+                          className="calendar-more-events ui-tooltip"
+                          data-tooltip={events
+                            .slice(3)
+                            .map((item) => `${item.eventType === "expiry" ? "Expiry" : "Renewal"}: ${item.name}`)
+                            .join(" · ")}
                         >
-                          <b>{item.eventType === "expiry" ? "Expiry" : "Renewal"}</b>{" "}
-                          {item.name}
-                          {timePart && <span className="calendar-event-time">({timePart})</span>}
-                        </button>
-                      );
-                    })}
+                          +{events.length - 3} more
+                        </span>
+                      )}
+                    </div>
                   </>
                 )}
               </div>
@@ -172,6 +226,55 @@ export default function CalendarView({
           })}
         </div>
       </div>
+      {selectedDate && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(event) => event.target === event.currentTarget && setSelectedDate(null)}
+        >
+          <section className="modal calendar-date-modal">
+            <div className="modal-header">
+              <div>
+                <p className="eyebrow">Calendar date</p>
+                <h2>{formatDateOnly(selectedDate)}</h2>
+              </div>
+              <button
+                type="button"
+                className="close-button"
+                onClick={() => setSelectedDate(null)}
+                aria-label="Close date records"
+              >
+                <X size={19} />
+              </button>
+            </div>
+            <div className="calendar-date-records">
+              {selectedDateRecords.length === 0 ? (
+                <p className="field-empty">No records scheduled for this date.</p>
+              ) : (
+                selectedDateRecords.map((item) => (
+                  <button
+                    type="button"
+                    className={`calendar-date-record ${item.eventType}`}
+                    key={item.id}
+                    onClick={() => selectRecord(item)}
+                  >
+                    <span>
+                      <b>{item.eventType === "expiry" ? "Expiry" : "Renewal"}</b>
+                      <strong>{item.name}</strong>
+                      <small className="calendar-date-account">
+                        {accounts.find((account) => account.id === item.accountId)?.email ?? "No account"}
+                      </small>
+                    </span>
+                    <span className="calendar-date-meta">
+                      <small>{formatDateTime(item.renewalDate)}</small>
+                      <small>{reminderLabel(item)}</small>
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </section>
+        </div>
+      )}
     </section>
   );
 }
