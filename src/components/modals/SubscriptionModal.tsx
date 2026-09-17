@@ -115,17 +115,24 @@ export default function SubscriptionModal({
   }, [form.category, initial?.id, selectedCategory, subscriptions]);
 
   const accountOptions = useMemo(() => {
-    return accounts.map((account) => {
-      const isUsed = usedAccountIdsForCategory.has(account.id);
-      return {
-        value: account.id,
-        label: isUsed ? `${account.email} (In use for this category)` : account.email,
-        sublabel: isUsed
-          ? "Account already assigned to a record in this category"
-          : undefined,
-        disabled: isUsed,
-      };
-    });
+    return accounts
+      .map((account) => {
+        const isUsed = usedAccountIdsForCategory.has(account.id);
+        return {
+          value: account.id,
+          label: isUsed ? `${account.email} (In use for this category)` : account.email,
+          sublabel: isUsed
+            ? "Account already assigned to a record in this category"
+            : undefined,
+          disabled: isUsed,
+          isUsed,
+        };
+      })
+      .sort((a, b) => {
+        if (a.isUsed !== b.isUsed) return a.isUsed ? 1 : -1;
+        return a.label.localeCompare(b.label);
+      })
+      .map(({ isUsed: _isUsed, ...option }) => option);
   }, [accounts, usedAccountIdsForCategory]);
 
   const selectCategory = (categoryId: string) => {
@@ -257,6 +264,7 @@ export default function SubscriptionModal({
               options={accountOptions}
               searchable={true}
               searchPlaceholder="Search account email..."
+              menuClassName="account-select-menu"
               onChange={(value) => {
                 setForm((cur) => ({ ...cur, accountId: value }));
                 setErrors((current) => ({

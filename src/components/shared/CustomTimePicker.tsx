@@ -34,6 +34,12 @@ const formatDisplayTime = (value: string) => {
   return `${hour}:${minute} ${period}`;
 };
 
+const normalizeMinute = (value: string) => {
+  const numeric = Number.parseInt(value, 10);
+  if (!Number.isFinite(numeric)) return "00";
+  return String(Math.min(59, Math.max(0, numeric))).padStart(2, "0");
+};
+
 const MINUTES = ["00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55"];
 const HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const PRESETS = [
@@ -163,6 +169,34 @@ export default function CustomTimePicker({
             {/* Minutes */}
             <div className="time-column">
               <span className="time-column-header">Minute</span>
+              <input
+                className="time-minute-input"
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                value={selectedMinute}
+                aria-label="Custom minute"
+                onChange={(event) => {
+                  const digits = event.target.value.replace(/\D/g, "").slice(0, 2);
+                  setSelectedMinute(digits);
+                  if (digits.length === 2 && Number(digits) <= 59) {
+                    applyTime(selectedHour, digits, selectedPeriod);
+                  }
+                }}
+                onBlur={() => {
+                  const minute = normalizeMinute(selectedMinute);
+                  setSelectedMinute(minute);
+                  applyTime(selectedHour, minute, selectedPeriod);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    const minute = normalizeMinute(selectedMinute);
+                    setSelectedMinute(minute);
+                    applyTime(selectedHour, minute, selectedPeriod);
+                  }
+                }}
+              />
               <div className="time-column-list">
                 {MINUTES.map((m) => (
                   <button

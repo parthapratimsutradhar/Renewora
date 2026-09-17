@@ -1665,6 +1665,16 @@ button {
   scrollbar-gutter: stable;
 }
 
+.account-select-menu {
+  max-height: min(280px, 40vh);
+}
+
+.account-select-menu .select-options-list {
+  max-height: 220px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
 .category-filter-menu {
   max-height: min(220px, 32vh);
   overflow-y: auto;
@@ -2810,6 +2820,25 @@ button {
   text-transform: uppercase;
   letter-spacing: 0.5px;
   padding: 4px 0 6px;
+}
+
+.time-minute-input {
+  width: 46px;
+  margin: 0 0 6px;
+  padding: 5px 4px;
+  border: 1px solid rgba(139, 92, 246, 0.45);
+  border-radius: 6px;
+  background: rgba(139, 92, 246, 0.1);
+  color: #f1f5f9;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+
+.time-minute-input:focus {
+  border-color: #a78bfa;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.14);
 }
 
 .time-column-list {
