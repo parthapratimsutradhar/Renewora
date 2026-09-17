@@ -13,9 +13,15 @@ interface RecordDetailsProps {
 export default function RecordDetails({ item, categories, onClose, onSave }: RecordDetailsProps) {
   const categoryName =
     categories.find((c) => c.id === item.category)?.name ?? item.category;
-  const [visibleFieldIds, setVisibleFieldIds] = useState(() =>
-    item.visibleFieldIds ?? item.customFields.slice(0, 2).map((field) => field.id)
-  );
+  const [visibleFieldIds, setVisibleFieldIds] = useState(() => {
+    const fieldIds = new Set(item.customFields.map((field) => field.id));
+    if (item.visibleFieldIds?.length === 0) return [];
+    const configuredIds = item.visibleFieldIds?.filter((id) => fieldIds.has(id)) ?? [];
+    return (configuredIds.length > 0
+      ? configuredIds
+      : item.customFields.slice(0, 2).map((field) => field.id)
+    ).slice(0, 2);
+  });
   const [saving, setSaving] = useState(false);
   const toggleField = (fieldId: string) => {
     setVisibleFieldIds((current) =>

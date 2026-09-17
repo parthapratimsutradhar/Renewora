@@ -42,8 +42,14 @@ export default function SubscriptionRow({
   const remaining = daysUntil(item.renewalDate);
   const urgency = remaining < 0 ? "overdue" : remaining <= 7 ? "soon" : "normal";
   const categoryName = categories.find((c) => c.id === item.category)?.name ?? item.category;
-  const visibleFieldIds = item.visibleFieldIds ?? item.customFields.slice(0, 2).map((field) => field.id);
-  const visibleFields = item.customFields.filter((field) => visibleFieldIds.includes(field.id)).slice(0, 2);
+  const visibleFieldIds = item.visibleFieldIds;
+  const configuredFields = visibleFieldIds?.length
+    ? item.customFields.filter((field) => visibleFieldIds.includes(field.id))
+    : undefined;
+  const visibleFields =
+    visibleFieldIds?.length === 0
+      ? []
+      : (configuredFields?.length ? configuredFields : item.customFields).slice(0, 2);
   const relativeFormatted = formatRelativeRenewal(remaining);
   const linkedAccount = accounts.find((a) => a.id === item.accountId);
 
