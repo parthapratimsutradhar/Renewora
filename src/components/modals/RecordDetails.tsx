@@ -1,4 +1,4 @@
-import { Check, X } from "lucide-react";
+import { Bell, Check, X } from "lucide-react";
 import React, { useState } from "react";
 import type { Category, Subscription } from "../../types";
 import { daysUntil, formatDateTime, formatRelativeRenewal } from "../../utils/date";
@@ -43,6 +43,18 @@ export default function RecordDetails({ item, categories, onClose, onSave }: Rec
   };
 
   const remaining = daysUntil(item.renewalDate);
+  const reminderDetails = item.reminder
+    ? item.reminder.mode === "specific"
+      ? `At ${formatDateTime(item.reminder.remindAt)}`
+      : item.reminder.offsetMonths
+        ? `${item.reminder.offsetMonths} month${item.reminder.offsetMonths === 1 ? "" : "s"} before renewal`
+        : `${item.reminder.offsetMinutes >= 1440
+          ? `${item.reminder.offsetMinutes / 1440} day${item.reminder.offsetMinutes === 1440 ? "" : "s"}`
+          : item.reminder.offsetMinutes >= 60
+            ? `${item.reminder.offsetMinutes / 60} hour${item.reminder.offsetMinutes === 60 ? "" : "s"}`
+            : `${item.reminder.offsetMinutes} minute${item.reminder.offsetMinutes === 1 ? "" : "s"}`
+        } before ${item.eventType === "expiry" ? "expiry" : "renewal"}`
+    : "Not set";
 
   return (
     <div
@@ -68,6 +80,14 @@ export default function RecordDetails({ item, categories, onClose, onSave }: Rec
               {item.eventType === "expiry" ? "Expiry" : "Renewal"} · {formatRelativeRenewal(remaining)}
             </span>
             <strong>{formatDateTime(item.renewalDate)}</strong>
+          </div>
+        </div>
+
+        <div className="details-reminder">
+          <Bell size={16} aria-hidden="true" />
+          <div>
+            <span>Remind me</span>
+            <strong>{reminderDetails}</strong>
           </div>
         </div>
 

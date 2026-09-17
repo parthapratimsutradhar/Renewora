@@ -1,4 +1,4 @@
-import { Eye, Mail, Pencil, Trash2 } from "lucide-react";
+import { Bell, Eye, Mail, Pencil, Trash2 } from "lucide-react";
 import React from "react";
 import type { Account, Category, Subscription } from "../../types";
 import { daysUntil, formatDateTime, formatRelativeRenewal } from "../../utils/date";
@@ -52,6 +52,17 @@ export default function SubscriptionRow({
       : (configuredFields?.length ? configuredFields : item.customFields).slice(0, 2);
   const relativeFormatted = formatRelativeRenewal(remaining);
   const linkedAccount = accounts.find((a) => a.id === item.accountId);
+  const reminderLabel = item.reminder
+    ? item.reminder.mode === "specific"
+      ? formatDateTime(item.reminder.remindAt)
+      : item.reminder.offsetMonths
+        ? `${item.reminder.offsetMonths} mo before`
+        : item.reminder.offsetMinutes >= 1440
+          ? `${item.reminder.offsetMinutes / 1440}d before`
+          : item.reminder.offsetMinutes >= 60
+            ? `${item.reminder.offsetMinutes / 60}h before`
+            : `${item.reminder.offsetMinutes}m before`
+    : "Not set";
 
   return (
     <article className={`subscription-row ${isSelected ? "selected-row" : ""}`}>
@@ -83,12 +94,12 @@ export default function SubscriptionRow({
           {linkedAccount ? (
             <button
               type="button"
-              className="row-account-link"
+              className="row-account-link ui-tooltip"
               onClick={(e) => {
                 e.stopPropagation();
                 onViewAccount?.(linkedAccount);
               }}
-              title={`Linked account: ${linkedAccount.email} (Click to view)`}
+              data-tooltip={`Linked account: ${linkedAccount.email} (Click to view)`}
             >
               <Mail size={12} />
               <span>{linkedAccount.email}</span>
@@ -101,8 +112,14 @@ export default function SubscriptionRow({
 
       <div className="platform-cell field-preview">
         {visibleFields.map((field) => (
-          <span key={field.id}>
-            <b>{field.label}:</b> {field.value || "—"}
+          <span
+            className="field-preview-item ui-tooltip"
+            data-tooltip={`${field.label}: ${field.value || "—"}`}
+            key={field.id}
+          >
+            <span className="field-preview-text">
+              <b>{field.label}:</b> {field.value || "—"}
+            </span>
           </span>
         ))}
       </div>
@@ -117,14 +134,22 @@ export default function SubscriptionRow({
         </div>
       </div>
 
+      <div
+        className={`reminder-cell ${item.reminder ? "" : "reminder-empty"}`}
+        data-tooltip={reminderLabel}
+      >
+        <Bell size={14} aria-hidden="true" />
+        <span className="reminder-label">{reminderLabel}</span>
+      </div>
+
       <div className="row-actions">
-        <button onClick={() => onView(item)} aria-label={`View ${categoryName}`} title="View details">
+        <button className="ui-tooltip" data-tooltip="View details" onClick={() => onView(item)} aria-label={`View ${categoryName}`}>
           <Eye size={16} />
         </button>
-        <button onClick={() => onEdit(item)} aria-label={`Edit ${categoryName}`} title="Edit record">
+        <button className="ui-tooltip" data-tooltip="Edit record" onClick={() => onEdit(item)} aria-label={`Edit ${categoryName}`}>
           <Pencil size={15} />
         </button>
-        <button onClick={() => onDelete(item)} aria-label={`Delete ${categoryName}`} title="Delete record">
+        <button className="ui-tooltip ui-tooltip-edge" data-tooltip="Delete record" onClick={() => onDelete(item)} aria-label={`Delete ${categoryName}`}>
           <Trash2 size={15} />
         </button>
       </div>

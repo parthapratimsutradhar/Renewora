@@ -651,7 +651,7 @@ button {
 .subscription-list {
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 16px;
-  overflow: hidden;
+  overflow: visible;
   background: rgba(255, 255, 255, 0.02);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -699,7 +699,7 @@ button {
 .subscription-row {
   min-height: 76px;
   display: grid;
-  grid-template-columns: 24px 36px 42px minmax(150px, 1.4fr) minmax(110px, 1fr) minmax(180px, 1.4fr) 96px;
+  grid-template-columns: 24px 36px 42px minmax(150px, 1.4fr) minmax(110px, 1fr) minmax(180px, 1.4fr) minmax(130px, 1fr) 96px;
   gap: 16px;
   align-items: center;
   padding: 14px 24px;
@@ -761,6 +761,7 @@ button {
 .service-info,
 .renewal-cell div,
 .price-cell {
+  min-width: 0;
   display: grid;
   gap: 4px;
 }
@@ -790,6 +791,162 @@ button {
   display: flex;
   gap: 10px;
   align-items: center;
+}
+
+.reminder-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: #c4b5fd;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.reminder-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reminder-cell::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  z-index: 20;
+  width: max-content;
+  max-width: 220px;
+  padding: 8px 10px;
+  border: 1px solid rgba(167, 139, 250, 0.24);
+  border-radius: 8px;
+  background: #17132d;
+  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.4);
+  color: #e2e8f0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.reminder-cell::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  z-index: 21;
+  width: 7px;
+  height: 7px;
+  border-right: 1px solid rgba(167, 139, 250, 0.24);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.24);
+  background: #17132d;
+  opacity: 0;
+  transform: translate(-50%, 4px) rotate(45deg);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.reminder-cell:hover::after,
+.reminder-cell:hover::before {
+  opacity: 1;
+}
+
+.reminder-cell:hover::after {
+  transform: translate(-50%, 0);
+}
+
+.reminder-cell:hover::before {
+  transform: translate(-50%, 0) rotate(45deg);
+}
+
+.reminder-cell.reminder-empty {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.ui-tooltip {
+  position: relative;
+}
+
+.ui-tooltip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  z-index: 30;
+  width: max-content;
+  max-width: 240px;
+  padding: 8px 10px;
+  border: 1px solid rgba(167, 139, 250, 0.24);
+  border-radius: 8px;
+  background: #17132d;
+  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.4);
+  color: #e2e8f0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.ui-tooltip::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  z-index: 31;
+  width: 7px;
+  height: 7px;
+  border-right: 1px solid rgba(167, 139, 250, 0.24);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.24);
+  background: #17132d;
+  opacity: 0;
+  transform: translate(-50%, 4px) rotate(45deg);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.ui-tooltip:hover::after,
+.ui-tooltip:hover::before,
+.ui-tooltip:focus-visible::after,
+.ui-tooltip:focus-visible::before {
+  opacity: 1;
+}
+
+.ui-tooltip:hover::after,
+.ui-tooltip:focus-visible::after {
+  transform: translate(-50%, 0);
+}
+
+.ui-tooltip:hover::before,
+.ui-tooltip:focus-visible::before {
+  transform: translate(-50%, 0) rotate(45deg);
+}
+
+.ui-tooltip-edge::after {
+  left: auto;
+  right: 0;
+  transform: translate(0, 4px);
+}
+
+.ui-tooltip-edge::before {
+  left: auto;
+  right: 7px;
+  transform: translate(0, 4px) rotate(45deg);
+}
+
+.ui-tooltip-edge:hover::after,
+.ui-tooltip-edge:focus-visible::after {
+  transform: translate(0, 0);
+}
+
+.ui-tooltip-edge:hover::before,
+.ui-tooltip-edge:focus-visible::before {
+  transform: translate(0, 0) rotate(45deg);
 }
 
 /* ===== STATUS DOTS ===== */
@@ -871,15 +1028,30 @@ button {
   gap: 3px;
   min-width: 0;
   max-height: 2.5rem;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .field-preview span {
+  position: relative;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.8125rem;
   color: #94a3b8;
+}
+
+.field-preview .field-preview-item {
+  display: block;
+  min-width: 0;
+  overflow: visible;
+}
+
+.field-preview-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .field-preview b {
@@ -1816,6 +1988,33 @@ button {
   font-size: 1.0625rem;
 }
 
+.details-reminder {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 13px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  color: #a78bfa;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.details-reminder > div {
+  display: grid;
+  gap: 3px;
+}
+
+.details-reminder span {
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.details-reminder strong {
+  color: #e2e8f0;
+  font-size: 0.875rem;
+}
+
 .details-fields {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -2329,6 +2528,7 @@ button {
 }
 
 .row-account-link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -2342,10 +2542,12 @@ button {
   cursor: pointer;
   transition: all 0.2s ease;
   max-width: 200px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .row-account-link span {
+  display: block;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2779,6 +2981,10 @@ button {
     display: none;
   }
 
+  .reminder-cell {
+    display: none;
+  }
+
   .row-actions {
     opacity: 1;
   }
@@ -3001,6 +3207,10 @@ button {
     grid-row: 2;
   }
 
+  .reminder-cell {
+    display: none;
+  }
+
   .field-preview span {
     font-size: 0.75rem;
   }
@@ -3177,6 +3387,10 @@ button {
   .renewal-cell {
     grid-column: 2;
     grid-row: 2;
+  }
+
+  .reminder-cell {
+    display: none;
   }
 
   .calendar-weekdays span {
