@@ -23,12 +23,14 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
+    "concurrently": "^9.1.2",
     "electron": "^32.1.2",
     "electron-builder": "^25.1.8",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.16",
     "typescript": "^5.7.2",
-    "vite": "^6.0.5"
+    "vite": "^6.0.5",
+    "wait-on": "^8.0.3"
   },
   "main": "electron/main.cjs",
   "build": {
@@ -37,6 +39,8 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "public/logo.svg",
+      "public/notification-icon.svg",
       "public/renewora.ico",
       "package.json"
     ],

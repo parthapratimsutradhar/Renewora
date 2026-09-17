@@ -3,6 +3,11 @@ const Database = require("better-sqlite3");
 const { randomUUID } = require("node:crypto");
 const path = require("node:path");
 
+app.setName("Renewora");
+if (process.platform === "win32") {
+  app.setAppUserModelId("com.renewora.app");
+}
+
 let database;
 const reminderTimers = new Map();
 const MAX_TIMER_DELAY = 2147483647;
@@ -293,6 +298,7 @@ function registerDatabaseHandlers() {
         new Notification({
           title: "Renewora reminder",
           body: reminder.body || "A record is due soon.",
+          icon: path.join(__dirname, "..", "public", "notification-icon.svg"),
         }).show();
         reminderTimers.delete(reminder.id);
       }, Math.min(delay, MAX_TIMER_DELAY));
