@@ -601,6 +601,7 @@ export default function App() {
         <RecordDetails
           item={details}
           categories={categories}
+          accounts={accounts}
           onClose={() => setDetails(null)}
           onSave={saveDetails}
         />

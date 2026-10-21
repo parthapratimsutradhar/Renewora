@@ -41,6 +41,12 @@ Run the desktop application locally with:
 npm run desktop
 ```
 
+For desktop development with Vite hot reload, run:
+
+```bash
+npm run desktop:dev
+```
+
 Create a production build with:
 
 ```bash

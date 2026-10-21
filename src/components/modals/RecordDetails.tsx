@@ -1,18 +1,27 @@
-import { Bell, Check, X } from "lucide-react";
+import { Bell, Check, Mail, Tag, X } from "lucide-react";
 import React, { useState } from "react";
-import type { Category, Subscription } from "../../types";
+import type { Account, Category, Subscription } from "../../types";
 import { daysUntil, formatDateTime, formatRelativeRenewal } from "../../utils/date";
 
 interface RecordDetailsProps {
   item: Subscription;
   categories: Category[];
+  accounts: Account[];
   onClose: () => void;
   onSave: (item: Subscription) => Promise<void>;
 }
 
-export default function RecordDetails({ item, categories, onClose, onSave }: RecordDetailsProps) {
+export default function RecordDetails({
+  item,
+  categories,
+  accounts,
+  onClose,
+  onSave,
+}: RecordDetailsProps) {
   const categoryName =
-    categories.find((c) => c.id === item.category)?.name ?? item.category;
+    (categories.find((category) => category.id === item.category)?.name ?? item.category) ||
+    "Uncategorized";
+  const linkedAccount = accounts.find((account) => account.id === item.accountId);
   const [visibleFieldIds, setVisibleFieldIds] = useState(() => {
     const fieldIds = new Set(item.customFields.map((field) => field.id));
     if (item.visibleFieldIds?.length === 0) return [];
@@ -43,17 +52,18 @@ export default function RecordDetails({ item, categories, onClose, onSave }: Rec
   };
 
   const remaining = daysUntil(item.renewalDate);
+  const eventLabel = item.eventType === "expiry" ? "expiry" : "renewal";
   const reminderDetails = item.reminder
     ? item.reminder.mode === "specific"
       ? `At ${formatDateTime(item.reminder.remindAt)}`
       : item.reminder.offsetMonths
-        ? `${item.reminder.offsetMonths} month${item.reminder.offsetMonths === 1 ? "" : "s"} before renewal`
+        ? `${item.reminder.offsetMonths} month${item.reminder.offsetMonths === 1 ? "" : "s"} before ${eventLabel}`
         : `${item.reminder.offsetMinutes >= 1440
           ? `${item.reminder.offsetMinutes / 1440} day${item.reminder.offsetMinutes === 1440 ? "" : "s"}`
           : item.reminder.offsetMinutes >= 60
             ? `${item.reminder.offsetMinutes / 60} hour${item.reminder.offsetMinutes === 60 ? "" : "s"}`
             : `${item.reminder.offsetMinutes} minute${item.reminder.offsetMinutes === 1 ? "" : "s"}`
-        } before ${item.eventType === "expiry" ? "expiry" : "renewal"}`
+        } before ${eventLabel}`
     : "Not set";
 
   return (
@@ -61,37 +71,67 @@ export default function RecordDetails({ item, categories, onClose, onSave }: Rec
       className="modal-backdrop"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <section className="modal details-modal">
+      <section
+        className="modal details-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="record-details-title"
+      >
         {/* Header */}
         <div className="modal-header">
           <div>
             <p className="eyebrow">Record details</p>
-            <h2>{categoryName}</h2>
+            <h2 id="record-details-title">{item.name || "Untitled record"}</h2>
+            <p className="details-category">
+              {item.eventType === "expiry" ? "Expiry record" : "Renewal record"}
+            </p>
           </div>
-          <button type="button" className="close-button" onClick={onClose}>
+          <button
+            type="button"
+            className="close-button"
+            onClick={onClose}
+            aria-label="Close record details"
+          >
             <X size={19} />
           </button>
         </div>
 
-        {/* Summary */}
-        <div className="details-summary">
-          <div>
+        <div className={`details-summary ${remaining < 0 ? "overdue" : remaining <= 7 ? "soon" : ""}`}>
+          <div className="details-summary-status">
+            <span className={`status-dot ${remaining < 0 ? "overdue" : remaining <= 7 ? "soon" : ""}`} />
             <span>
-              {item.eventType === "expiry" ? "Expiry" : "Renewal"} · {formatRelativeRenewal(remaining)}
+              {item.eventType === "expiry" ? "Expires" : "Renews"}{" "}
+              {formatRelativeRenewal(remaining)}
             </span>
-            <strong>{formatDateTime(item.renewalDate)}</strong>
+          </div>
+          <strong>{formatDateTime(item.renewalDate)}</strong>
+        </div>
+
+        <div className="details-record-meta">
+          <div>
+            <Tag size={15} aria-hidden="true" />
+            <span>Category</span>
+            <strong>{categoryName}</strong>
+          </div>
+          <div>
+            <Mail size={15} aria-hidden="true" />
+            <span>Linked account</span>
+            <strong>{linkedAccount?.email ?? "No account linked"}</strong>
           </div>
         </div>
 
         <div className="details-reminder">
           <Bell size={16} aria-hidden="true" />
           <div>
-            <span>Remind me</span>
+            <span>Reminder</span>
             <strong>{reminderDetails}</strong>
           </div>
         </div>
 
-        {/* Fields */}
+        <div className="details-section-heading">
+          <h3>Custom fields</h3>
+          <span>{item.customFields.length}</span>
+        </div>
         <div className="details-fields-scroll">
           <div className="details-fields">
             {item.customFields.length === 0 ? (
@@ -110,7 +150,7 @@ export default function RecordDetails({ item, categories, onClose, onSave }: Rec
         <div className="details-row-settings">
           <div>
             <h3>Fields shown in record list</h3>
-            <p>Select up to two fields for the compact row preview.</p>
+            <p>Choose up to two fields to show in the record list.</p>
           </div>
           <div className="details-field-options">
             {item.customFields.length === 0 ? (

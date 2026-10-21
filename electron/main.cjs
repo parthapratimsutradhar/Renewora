@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, Notification, ipcMain } = require("electron");
+const { app, BrowserWindow, Menu, Notification, ipcMain, session } = require("electron");
 const Database = require("better-sqlite3");
 const { randomUUID } = require("node:crypto");
 const path = require("node:path");
@@ -413,7 +413,7 @@ function registerDatabaseHandlers() {
   });
 }
 
-const isDev = !app.isPackaged;
+const isDev = process.argv.includes("--dev");
 
 const createWindow = () => {
   const window = new BrowserWindow({
@@ -425,6 +425,7 @@ const createWindow = () => {
     title: "Renewora",
     icon: path.join(__dirname, "..", "public", "renewora.ico"),
     webPreferences: {
+      session: isDev ? session.fromPartition("persist:renewora-dev") : session.defaultSession,
       contextIsolation: true,
       nodeIntegration: false,
       preload: path.join(__dirname, "preload.cjs"),
@@ -445,6 +446,9 @@ app.whenReady().then(() => {
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+}).catch((error) => {
+  console.error("Failed to start Renewora", error);
+  app.quit();
 });
 
 app.on("window-all-closed", () => {
