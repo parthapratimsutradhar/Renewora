@@ -1,13 +1,5 @@
 # Renewora
 
-**Keep every renewal and expiry organized in one private, local-first desktop app.**
-
-Renewora helps you track subscriptions, memberships, accounts, and other
-date-based records. Organize them with custom categories and fields, see
-upcoming dates in a calendar, and keep your data on your device.
-
-# Renewora
-
 <p align="center">
   <img src="public/logo.svg" alt="Renewora logo" width="96" />
 </p>
@@ -28,17 +20,33 @@ upcoming dates in a calendar, and keep your data on your device.
   <a href="#security">Security</a>
 </p>
 
-<p align="center">
-  <img src="docs/images/renewora-preview.png" alt="Renewora desktop application preview" width="900" />
-</p>
-
 ---
 
 ## Overview
 
 Renewora is a privacy-focused desktop application built with Electron, React, and TypeScript. It helps you organize subscriptions, memberships, accounts, and other date-based records in one place.
 
-With local SQLite storage, customizable categories, reminders, a calendar, and JSON backups, Renewora keeps your information accessible without requiring an account or cloud service.
+With local SQLite storage, customizable categories, reminders, a calendar, and JSON backups, Renewora keeps your information organized without requiring an account or cloud service.
+
+## Screenshots
+
+<p align="center">
+  <img src="public/renewora-preview1.png" alt="Renewora overview with tracked records and renewal status" width="900" />
+  <br />
+  <em>Overview — review records, upcoming dates, and renewal status.</em>
+</p>
+
+<p align="center">
+  <img src="public/renewora-preview2.png" alt="Renewora calendar showing scheduled renewal and expiry dates" width="900" />
+  <br />
+  <em>Calendar — see renewal and expiry dates at a glance.</em>
+</p>
+
+<p align="center">
+  <img src="public/renewora-preview3.png" alt="Renewora record details with account, reminder, and custom fields" width="900" />
+  <br />
+  <em>Record details — view linked account information, reminders, and custom fields.</em>
+</p>
 
 ## Features
 
@@ -70,9 +78,10 @@ With local SQLite storage, customizable categories, reminders, a calendar, and J
 
 ## Installation
 
-When a release is published, download the package for your operating system
-from the project's Releases page and follow the installer prompts. Available
-platforms and packages depend on the published release assets.
+Download the latest installer for your operating system from the
+[Renewora Releases page](https://github.com/parthapratimsutradhar/Renewora/releases/latest)
+and follow the installation prompts. Available platforms and packages depend
+on the assets included with each release.
 
 To run the application from a local checkout, follow the development
 instructions below.
@@ -88,7 +97,7 @@ Clone the repository, install dependencies, and start the desktop app with Vite
 hot reload:
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/parthapratimsutradhar/Renewora.git
 cd Renewora
 npm install
 npm run desktop:dev
@@ -190,7 +199,6 @@ No license is currently specified in this repository.
 
 ## Support
 
-For a bug report or feature request, open an issue in the repository where
-Renewora is hosted. Include relevant steps to reproduce the issue and any
-non-sensitive error output.
-
+For a bug report or feature request, [open an issue on GitHub](https://github.com/parthapratimsutradhar/Renewora/issues/new).
+Include steps to reproduce the issue and any relevant, non-sensitive error
+output.
