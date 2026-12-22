@@ -150,8 +150,9 @@ jobs:
 
           app="$mountpoint/Renewora.app"
           app_binary="$app/Contents/MacOS/Renewora"
-          sqlite_package="$app/Contents/Resources/app.asar.unpacked/node_modules/better-sqlite3"
-          sqlite_binary="$sqlite_package/build/Release/better_sqlite3.node"
+          app_resources="$app/Contents/Resources"
+          sqlite_package="$app_resources/app.asar/node_modules/better-sqlite3"
+          sqlite_binary="$app_resources/app.asar.unpacked/node_modules/better-sqlite3/build/Release/better_sqlite3.node"
           test -x "$app_binary"
           test -f "$sqlite_binary"
 
