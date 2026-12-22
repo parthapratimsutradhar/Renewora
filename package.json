@@ -38,6 +38,12 @@
   "build": {
     "appId": "com.renewora.app",
     "productName": "Renewora",
+    "publish": {
+      "provider": "github",
+      "owner": "parthapratimsutradhar",
+      "repo": "Renewora",
+      "releaseType": "release"
+    },
     "files": [
       "dist/**/*",
       "electron/**/*",

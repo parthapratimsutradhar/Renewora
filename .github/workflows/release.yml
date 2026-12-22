@@ -1,0 +1,193 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            runner: windows-latest
+            platform: win
+            artifact: windows
+          - name: macOS
+            runner: macos-latest
+            platform: mac
+            artifact: macos
+          - name: Linux
+            runner: ubuntu-latest
+            platform: linux
+            artifact: linux
+
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify tag and package version
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const tag = process.env.GITHUB_REF_NAME;
+            const version = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+            const expected = `v${version}`;
+            if (!/^v[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/.test(tag)) {
+              throw new Error(`Invalid version tag "${tag}". Use vMAJOR.MINOR.PATCH.`);
+            }
+            if (tag !== expected) {
+              throw new Error(`Tag/package version mismatch: tag "${tag}" does not match package.json "${version}".`);
+            }
+            console.log(`Verified release version ${tag}`);
+          '
+
+      - name: Check Electron and preload syntax
+        shell: bash
+        run: |
+          node --check electron/main.cjs
+          node --check electron/preload.cjs
+          node --check electron/reminders.cjs
+          node --check electron/backup.cjs
+
+      - name: Build production application
+        run: npm run build
+
+      - name: Run regression tests
+        if: matrix.platform != 'linux'
+        run: npm test
+
+      - name: Run regression tests under Xvfb
+        if: matrix.platform == 'linux'
+        run: xvfb-run -a npm test
+
+      - name: Build Windows NSIS installer
+        if: matrix.platform == 'win'
+        run: npx electron-builder --win nsis --publish never
+
+      - name: Build macOS DMG
+        if: matrix.platform == 'mac'
+        run: npx electron-builder --mac dmg --publish never
+
+      - name: Build Linux AppImage
+        if: matrix.platform == 'linux'
+        run: npx electron-builder --linux AppImage --publish never
+
+      - name: Verify Windows artifacts
+        if: matrix.platform == 'win'
+        shell: bash
+        run: |
+          test -n "$(find release -maxdepth 1 -type f -name '*.exe' ! -name '*.blockmap' -print -quit)"
+          test -n "$(find release -maxdepth 1 -type f -name '*.exe.blockmap' -print -quit)"
+          test -n "$(find release -maxdepth 1 -type f -name 'latest.yml' -print -quit)"
+
+      - name: Verify macOS artifacts
+        if: matrix.platform == 'mac'
+        shell: bash
+        run: |
+          test -n "$(find release -maxdepth 1 -type f -name '*.dmg' -print -quit)"
+
+      - name: Verify Linux artifacts
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          test -n "$(find release -maxdepth 1 -type f -name '*.AppImage' -print -quit)"
+          test -n "$(find release -maxdepth 1 -type f -name 'latest-linux.yml' -print -quit)"
+
+      - name: Upload ${{ matrix.name }} release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: release/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v4
+
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: artifacts/windows
+
+      - name: Download macOS artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: macos
+          path: artifacts/macos
+
+      - name: Download Linux artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: artifacts/linux
+
+      - name: Collect release assets
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          cp $(find artifacts/windows -type f \( -name '*.exe' -o -name '*.exe.blockmap' -o -name 'latest.yml' \)) release-assets/
+          cp $(find artifacts/macos -type f \( -name '*.dmg' -o -name 'latest-mac.yml' \)) release-assets/
+          cp $(find artifacts/linux -type f \( -name '*.AppImage' -o -name 'latest-linux.yml' \)) release-assets/
+          find release-assets -maxdepth 1 -type f -print0 | sort -z | xargs -0 sha256sum > release-assets/SHA256SUMS.txt
+
+      - name: Verify collected release assets
+        shell: bash
+        run: |
+          test -n "$(find release-assets -maxdepth 1 -type f -name '*.exe' ! -name '*.blockmap' -print -quit)"
+          test -n "$(find release-assets -maxdepth 1 -type f -name '*.dmg' -print -quit)"
+          test -n "$(find release-assets -maxdepth 1 -type f -name '*.AppImage' -print -quit)"
+          test -s release-assets/SHA256SUMS.txt
+          ls -l release-assets
+
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          cat > release-notes.md <<'EOF'
+          Automated installers for Renewora ${TAG}.
+
+          Available assets:
+          - Windows: NSIS installer
+          - macOS: DMG
+          - Linux: AppImage
+
+          SHA-256 checksums are provided in `SHA256SUMS.txt`.
+          EOF
+          sed -i "s/\${TAG}/${TAG}/g" release-notes.md
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" --title "Renewora ${TAG}" --notes-file release-notes.md --draft=false
+          else
+            gh release create "${TAG}" --title "Renewora ${TAG}" --notes-file release-notes.md --draft=false
+          fi
+          gh release upload "${TAG}" release-assets/* --clobber

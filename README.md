@@ -137,6 +137,10 @@ npm run desktop:dist
 Packaged application artifacts are written to `release/`. The build
 configuration targets Windows (NSIS), macOS (DMG), and Linux (AppImage).
 
+Version tags published to GitHub use the automated CI/CD workflow. See
+[Releasing Renewora](docs/RELEASING.md) for the manual release procedure,
+tag format, asset expectations, and rerun behavior.
+
 ## Project structure
 
 ```text
