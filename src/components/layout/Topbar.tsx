@@ -39,7 +39,7 @@ const helpMessages: Record<string, string> = {
 export default function Topbar({ view, onMenuClick, onHelp }: TopbarProps) {
   return (
     <header className="topbar">
-      <button className="mobile-menu" onClick={onMenuClick}>
+      <button className="mobile-menu" onClick={onMenuClick} aria-label="Open navigation">
         <Menu size={22} />
       </button>
       <div className="breadcrumbs">

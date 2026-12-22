@@ -1,6 +1,8 @@
 import { ArrowDownToLine, ArrowUpFromLine, Clock3, FileArchive } from "lucide-react";
 import React from "react";
+import type { BackupSelection } from "../../types";
 import CustomCheckbox from "../shared/CustomCheckbox";
+export type { BackupSelection } from "../../types";
 
 export interface BackupHistoryEntry {
   id: string;
@@ -10,12 +12,6 @@ export interface BackupHistoryEntry {
   recordCount?: number;
   itemSummary?: string;
 }
-
-export type BackupSelection = {
-  subscriptions: boolean;
-  categories: boolean;
-  accounts: boolean;
-};
 
 interface BackupViewProps {
   history: BackupHistoryEntry[];

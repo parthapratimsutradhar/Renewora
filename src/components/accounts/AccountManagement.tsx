@@ -1,7 +1,15 @@
 import { Eye, Mail, Pencil, Phone, Plus, Search, Trash2, UserRound, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import type { Account, Category, Subscription } from "../../types";
+import {
+  filterAccounts as filterAccountsByCategoryAndSearch,
+  getAccountUsage,
+  getSelectedFilteredAccountIds,
+  toggleAccountSelection,
+  toggleAllAccountSelection,
+} from "../../utils/accountFiltering";
 import CustomCheckbox from "../shared/CustomCheckbox";
+import SearchBox from "../shared/SearchBox";
 import Pagination from "../shared/Pagination";
 import SelectField from "../shared/SelectField";
 
@@ -37,22 +45,7 @@ export default function AccountManagement({
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [usageSort, setUsageSort] = useState<"used" | "unused" | "alpha">("used");
-  const getUsedCategories = (accountId: string) => [...new Set(
-    subscriptions
-      .filter((record) => record.accountId === accountId)
-      .map((record) => categories.find((category) => category.id === record.category)?.name ?? record.category)
-      .filter(Boolean)
-  )];
-  const accountUsage = new Map(accounts.map((account) => [account.id, getUsedCategories(account.id)]));
-  const normalizedQuery = query.trim().toLowerCase();
-  const matchingAccounts = normalizedQuery
-    ? accounts.filter((account) =>
-        [account.email, account.phone ?? ""]
-          .join(" ")
-          .toLowerCase()
-          .includes(normalizedQuery)
-      )
-    : accounts;
+  const accountUsage = getAccountUsage(accounts, categories, subscriptions);
   const selectedCategory = categories.find((category) => category.id === categoryFilter);
   const isUsedInScope = (accountId: string) => {
     const usedCategories = accountUsage.get(accountId) ?? [];
@@ -60,6 +53,13 @@ export default function AccountManagement({
       ? usedCategories.length > 0
       : usedCategories.includes(selectedCategory?.name ?? categoryFilter);
   };
+  const matchingAccounts = filterAccountsByCategoryAndSearch(
+    accounts,
+    categories,
+    subscriptions,
+    query,
+    categoryFilter
+  );
   const filteredAccounts = [...matchingAccounts].sort((a, b) => {
     if (usageSort !== "alpha") {
       const aUsed = isUsedInScope(a.id);
@@ -85,12 +85,7 @@ export default function AccountManagement({
   }, [currentPage, totalPages]);
 
   const toggleSelect = (id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    setSelectedIds((prev) => toggleAccountSelection(prev, id));
   };
 
   const areAllSelected =
@@ -98,16 +93,37 @@ export default function AccountManagement({
     filteredAccounts.every((acc) => selectedIds.has(acc.id));
 
   const toggleSelectAll = () => {
-    if (areAllSelected) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(filteredAccounts.map((a) => a.id)));
-    }
+    setSelectedIds((prev) => toggleAllAccountSelection(prev, filteredAccounts));
   };
 
   const handleBulkDelete = () => {
-    if (selectedIds.size === 0) return;
-    onBulkDelete(Array.from(selectedIds));
+    const selectedFilteredIds = getSelectedFilteredAccountIds(filteredAccounts, selectedIds);
+    if (selectedFilteredIds.length === 0) return;
+    onBulkDelete(selectedFilteredIds);
+    setSelectedIds(new Set());
+  };
+
+  const updateQuery = (value: string) => {
+    setQuery(value);
+    setSelectedIds(new Set());
+  };
+
+  const updateCategoryFilter = (value: string) => {
+    setCategoryFilter(value);
+    setSelectedIds(new Set());
+  };
+
+  const hasActiveFilters =
+    query.trim() !== "" ||
+    categoryFilter !== "all" ||
+    usageSort !== "used" ||
+    sortOrder !== "asc";
+
+  const clearFilters = () => {
+    setQuery("");
+    updateCategoryFilter("all");
+    setUsageSort("used");
+    setSortOrder("asc");
     setSelectedIds(new Set());
   };
 
@@ -125,15 +141,14 @@ export default function AccountManagement({
       </div>
 
       <div className="toolbar">
-        <div className="search-box">
-          <Search size={17} />
-          <input
-            placeholder="Search accounts..."
-            aria-label="Search accounts"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </div>
+        <SearchBox
+          id="account-search"
+          name="account-search"
+          value={query}
+          onChange={updateQuery}
+          placeholder="Search accounts..."
+          aria-label="Search accounts"
+        />
         <div className="toolbar-filter">
           <span className="toolbar-filter-label">Sort</span>
           <SelectField
@@ -153,7 +168,7 @@ export default function AccountManagement({
           <span className="toolbar-filter-label">Category</span>
           <SelectField
             value={categoryFilter}
-            onChange={setCategoryFilter}
+            onChange={updateCategoryFilter}
             aria-label="Filter accounts by category"
             searchable={true}
             searchPlaceholder="Search category..."
@@ -185,6 +200,11 @@ export default function AccountManagement({
             menuClassName="toolbar-filter-menu"
           />
         </div>
+        {hasActiveFilters ? (
+          <button type="button" className="clear-filters-btn" onClick={clearFilters}>
+            <X size={14} /> Clear filters
+          </button>
+        ) : null}
       </div>
 
       {/* Bulk Action Bar */}
@@ -230,7 +250,7 @@ export default function AccountManagement({
         {accounts.length === 0 ? (
           <div className="empty-state">
             <UserRound size={32} />
-            <h3>No accounts yet</h3>
+            <h2>No accounts yet</h2>
             <p>Add a Gmail account, then select it when creating a record.</p>
             <button className="secondary-button" onClick={onAdd}>
               <Plus size={16} /> Add account
@@ -239,7 +259,7 @@ export default function AccountManagement({
         ) : filteredAccounts.length === 0 ? (
           <div className="empty-state">
             <Search size={32} />
-            <h3>No matching accounts</h3>
+            <h2>No matching accounts</h2>
             <p>Try a different search term.</p>
           </div>
         ) : (

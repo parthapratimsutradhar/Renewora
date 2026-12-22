@@ -55,7 +55,7 @@ export default function AccountModal({ initial, onClose, onSave }: AccountModalP
       <form className="modal account-modal" onSubmit={submit}>
         <div className="modal-header">
           <div><p className="eyebrow">{initial ? "Update details" : "New Gmail account"}</p><h2>{initial ? "Edit account" : "Add an account"}</h2></div>
-          <button type="button" className="close-button" onClick={onClose}><X size={19} /></button>
+          <button type="button" className="close-button" onClick={onClose} aria-label="Close account form"><X size={19} /></button>
         </div>
         <div className="form-grid">
           <label className="form-field">Email

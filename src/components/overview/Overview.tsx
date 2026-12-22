@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import type { Account, Category, Filter, Subscription } from "../../types";
 import StatCard from "./StatCard";
 import SubscriptionRow from "./SubscriptionRow";
+import SearchBox from "../shared/SearchBox";
 import SelectField from "../shared/SelectField";
 import CustomCheckbox from "../shared/CustomCheckbox";
 import Pagination from "../shared/Pagination";
@@ -76,7 +77,6 @@ export default function Overview({
     day: "numeric",
     year: "numeric",
   }).format(new Date());
-
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -104,6 +104,19 @@ export default function Overview({
     if (selectedIds.size === 0) return;
     onBulkDelete(Array.from(selectedIds));
     setSelectedIds(new Set());
+  };
+
+  const hasActiveFilters =
+    query.trim() !== "" ||
+    filter !== "all" ||
+    categoryFilter !== "all" ||
+    accountFilter !== "all";
+
+  const clearFilters = () => {
+    setQuery("");
+    setFilter("all");
+    setCategoryFilter("all");
+    setAccountFilter("all");
   };
 
   return (
@@ -166,14 +179,14 @@ export default function Overview({
 
       {/* Toolbar */}
       <div className="toolbar">
-        <div className="search-box">
-          <Search size={17} />
-          <input
-            placeholder="Search records..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
+        <SearchBox
+          id="record-search"
+          name="record-search"
+          value={query}
+          onChange={setQuery}
+          placeholder="Search records..."
+          aria-label="Search records"
+        />
         <div className="filter-tabs">
           {(["all", "upcoming", "overdue"] as Filter[]).map((f) => (
             <button
@@ -223,6 +236,11 @@ export default function Overview({
             menuClassName="toolbar-filter-menu"
           />
         </div>
+        {hasActiveFilters ? (
+          <button type="button" className="clear-filters-btn" onClick={clearFilters}>
+            <X size={14} /> Clear filters
+          </button>
+        ) : null}
       </div>
 
       {/* Bulk Action Bar */}

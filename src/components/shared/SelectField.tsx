@@ -38,6 +38,9 @@ export default function SelectField({
   const optionsListRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const selected = options.find((option) => option.value === value);
+  const accessibleLabel = selected
+    ? `${ariaLabel}: ${selected.label}`
+    : ariaLabel;
 
   useEffect(() => {
     if (!open) {
@@ -127,7 +130,7 @@ export default function SelectField({
         className={`custom-select-trigger ${!selected ? "placeholder" : ""} ${
           error ? "has-error" : ""
         }`}
-        aria-label={ariaLabel}
+        aria-label={accessibleLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
         onKeyDown={handleKeyDown}

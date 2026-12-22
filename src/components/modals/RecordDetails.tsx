@@ -1,6 +1,7 @@
 import { Bell, Check, Mail, Tag, X } from "lucide-react";
 import React, { useState } from "react";
 import type { Account, Category, Subscription } from "../../types";
+import { resolveCategoryName } from "../../utils/category";
 import { daysUntil, formatDateTime, formatRelativeRenewal } from "../../utils/date";
 
 interface RecordDetailsProps {
@@ -18,9 +19,7 @@ export default function RecordDetails({
   onClose,
   onSave,
 }: RecordDetailsProps) {
-  const categoryName =
-    (categories.find((category) => category.id === item.category)?.name ?? item.category) ||
-    "Uncategorized";
+  const categoryName = resolveCategoryName(categories, item.category) || "Uncategorized";
   const linkedAccount = accounts.find((account) => account.id === item.accountId);
   const [visibleFieldIds, setVisibleFieldIds] = useState(() => {
     const fieldIds = new Set(item.customFields.map((field) => field.id));

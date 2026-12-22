@@ -16,4 +16,5 @@ contextBridge.exposeInMainWorld("reneworaDatabase", {
   saveAccount: (account) => ipcRenderer.invoke("accounts:save", account),
   deleteAccount: (id) => ipcRenderer.invoke("accounts:delete", id),
   bulkDeleteAccounts: (ids) => ipcRenderer.invoke("accounts:bulk-delete", ids),
+  restoreBackup: (backup, selection) => ipcRenderer.invoke("backup:restore", backup, selection),
 });

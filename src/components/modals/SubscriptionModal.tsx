@@ -248,7 +248,12 @@ export default function SubscriptionModal({
             </p>
             <h2>{initial ? "Edit record" : "Add a record"}</h2>
           </div>
-          <button type="button" className="close-button" onClick={onClose}>
+          <button
+            type="button"
+            className="close-button"
+            onClick={onClose}
+            aria-label="Close record form"
+          >
             <X size={19} />
           </button>
         </div>

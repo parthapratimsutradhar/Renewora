@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
-import React from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ChangeEvent } from "react";
 import {
   bulkDeleteAccounts,
   bulkDeleteCategories,
@@ -12,7 +11,7 @@ import {
   getAccounts,
   getSubscriptions,
   removeDemoSubscriptions,
-  replaceSubscriptions,
+  restoreBackup,
   saveCategory,
   saveAccount,
   saveSubscription,
@@ -26,44 +25,29 @@ import {
   type Subscription,
 } from "./types";
 import { daysUntil } from "./utils/date";
+import { resolveCategoryName } from "./utils/category";
+import { reminderTimestamp } from "./utils/reminders.js";
 
 /* ── Components ── */
 import Sidebar from "./components/layout/Sidebar";
 import Topbar from "./components/layout/Topbar";
 import Overview from "./components/overview/Overview";
-import CalendarView from "./components/calendar/CalendarView";
-import CategoryManagement from "./components/categories/CategoryManagement";
-import AccountManagement from "./components/accounts/AccountManagement";
-import SubscriptionModal from "./components/modals/SubscriptionModal";
-import RecordDetails from "./components/modals/RecordDetails";
-import CategoryModal from "./components/modals/CategoryModal";
-import AccountDetailsModal from "./components/modals/AccountDetailsModal";
 import ConfirmDialog from "./components/modals/ConfirmDialog";
 import Toast from "./components/shared/Toast";
-import BackupView, { type BackupHistoryEntry, type BackupSelection } from "./components/backup/BackupView";
-import AccountModal from "./components/modals/AccountModal";
+import type { BackupHistoryEntry, BackupSelection } from "./components/backup/BackupView";
+
+const CalendarView = lazy(() => import("./components/calendar/CalendarView"));
+const CategoryManagement = lazy(() => import("./components/categories/CategoryManagement"));
+const AccountManagement = lazy(() => import("./components/accounts/AccountManagement"));
+const BackupView = lazy(() => import("./components/backup/BackupView"));
+const SubscriptionModal = lazy(() => import("./components/modals/SubscriptionModal"));
+const RecordDetails = lazy(() => import("./components/modals/RecordDetails"));
+const CategoryModal = lazy(() => import("./components/modals/CategoryModal"));
+const AccountDetailsModal = lazy(() => import("./components/modals/AccountDetailsModal"));
+const AccountModal = lazy(() => import("./components/modals/AccountModal"));
 
 /* ── Helpers ── */
 const dateOnly = new Date().toISOString().slice(0, 10);
-
-const reminderTimestamp = (subscription: Subscription) => {
-  const reminder = subscription.reminder;
-  if (!reminder) return null;
-  const parseLocal = (value: string) => {
-    const [date, time = "09:00"] = value.split("T");
-    const [year, month, day] = date.split("-").map(Number);
-    const [hours, minutes] = time.split(":").map(Number);
-    return new Date(year, month - 1, day, hours || 0, minutes || 0).getTime();
-  };
-  if (reminder.mode === "specific") return parseLocal(reminder.remindAt);
-  const target = new Date(parseLocal(subscription.renewalDate));
-  if (reminder.offsetMonths) {
-    target.setMonth(target.getMonth() - reminder.offsetMonths);
-  } else {
-    target.setTime(target.getTime() - reminder.offsetMinutes * 60_000);
-  }
-  return target.getTime();
-};
 
 export default function App() {
   /* ── State ── */
@@ -106,6 +90,7 @@ export default function App() {
     message: string;
     onConfirm: () => Promise<void>;
   } | null>(null);
+  const [dataReady, setDataReady] = useState(false);
 
   /* ── Effects ── */
   useEffect(() => {
@@ -119,7 +104,8 @@ export default function App() {
         setCategories(loadedCats);
         setAccounts(loadedAccounts);
       })
-      .catch(() => setToast("Could not load local data"));
+      .catch(() => setToast("Could not load local data"))
+      .finally(() => setDataReady(true));
   }, []);
 
   useEffect(() => {
@@ -160,8 +146,7 @@ export default function App() {
     () =>
       subscriptions.filter((item) => {
         const needle = query.toLowerCase().trim();
-        const catName =
-          categories.find((c) => c.id === item.category)?.name ?? item.category;
+        const catName = resolveCategoryName(categories, item.category);
         const matchesQuery =
           !needle ||
           [
@@ -229,76 +214,27 @@ export default function App() {
     setToast("Backup exported");
   };
 
-  const importData = async (event: React.ChangeEvent<HTMLInputElement>, selection: BackupSelection) => {
+  const importData = async (event: ChangeEvent<HTMLInputElement>, selection: BackupSelection) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
     try {
       const parsed: unknown = JSON.parse(await file.text());
       if (!parsed || typeof parsed !== "object") throw new Error("Invalid backup format");
-      const backup = parsed as BackupPayload;
-      const incoming = selection.subscriptions ? backup.subscriptions : undefined;
-      const incomingCategories = selection.categories ? backup.categories : undefined;
-      const incomingAccounts = selection.accounts ? backup.accounts : undefined;
-      if (selection.subscriptions && !Array.isArray(incoming)) throw new Error("This backup has no records to import");
-      if (selection.categories && !Array.isArray(incomingCategories)) throw new Error("This backup has no categories to import");
-      if (selection.accounts && !Array.isArray(incomingAccounts)) throw new Error("This backup has no accounts to import");
-      const records = incoming ?? [];
-      if (
-        !records.every(
-          (i) =>
-            i &&
-            typeof i === "object" &&
-            typeof i.id === "string" &&
-            typeof i.name === "string" &&
-            typeof i.renewalDate === "string" &&
-            (i.eventType === "renewal" || i.eventType === "expiry") &&
-            typeof i.category === "string" &&
-            Array.isArray(i.customFields)
-        )
-      )
-        throw new Error("Some records are missing required fields");
-      if (selection.accounts) {
-        if (!incomingAccounts!.every((account) => account && typeof account.id === "string" && typeof account.email === "string" && (account.phone == null || typeof account.phone === "string") && (account.password == null || typeof account.password === "string"))) throw new Error("Some accounts are missing required fields");
-        const normalizedAccounts = incomingAccounts!.map((account) => ({
-          ...account,
-          phone: account.phone ?? "",
-          password: account.password ?? null,
-        }));
-        for (const account of normalizedAccounts) await saveAccount(account);
-        setAccounts((current) => {
-          const byId = new Map(current.map((item) => [item.id, item]));
-          normalizedAccounts.forEach((item) => byId.set(item.id, item));
-          return [...byId.values()].sort((a, b) => a.email.localeCompare(b.email));
-        });
-      }
-      if (selection.categories) {
-        if (!incomingCategories!.every((category) => category && typeof category.id === "string" && typeof category.name === "string" && Array.isArray(category.customFields))) throw new Error("Some categories are missing required fields");
-        for (const category of incomingCategories!) await saveCategory(category);
-        setCategories((current) => {
-          const byId = new Map(current.map((item) => [item.id, item]));
-          incomingCategories!.forEach((item) => byId.set(item.id, item));
-          return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
-        });
-      }
-      if (selection.subscriptions) {
-        const validAccountIds = new Set((selection.accounts ? [...accounts, ...incomingAccounts!.map((account) => ({ ...account, phone: account.phone ?? "", password: account.password ?? null }))] : accounts).map((account) => account.id));
-        const byId = new Map(subscriptions.map((s) => [s.id, s]));
-        records.forEach((s) => byId.set(s.id, validAccountIds.has(s.accountId ?? "") ? s : { ...s, accountId: undefined }));
-        const merged = [...byId.values()];
-        await replaceSubscriptions(merged);
-        setSubscriptions(merged.sort((a, b) => a.renewalDate.localeCompare(b.renewalDate)));
-      }
+      const restored = await restoreBackup(parsed as BackupPayload, selection);
+      setAccounts(restored.accounts);
+      setCategories(restored.categories);
+      setSubscriptions(restored.subscriptions);
       const historyEntry: BackupHistoryEntry = {
         id: crypto.randomUUID(),
         type: "import",
         fileName: file.name,
         date: new Date().toISOString(),
-        recordCount: selection.subscriptions ? records.length : undefined,
+        recordCount: selection.subscriptions ? restored.importedCounts.subscriptions : undefined,
         itemSummary: [
-          selection.subscriptions && `${records.length} records`,
-          selection.categories && `${incomingCategories!.length} categories`,
-          selection.accounts && `${incomingAccounts!.length} accounts`,
+          selection.subscriptions && `${restored.importedCounts.subscriptions} records`,
+          selection.categories && `${restored.importedCounts.categories} categories`,
+          selection.accounts && `${restored.importedCounts.accounts} accounts`,
         ].filter(Boolean).join(", "),
       };
       setBackupHistory((current) => [
@@ -307,9 +243,9 @@ export default function App() {
       ].slice(0, 50));
       setToast(
         `${[
-          selection.subscriptions && `${records.length} records`,
-          selection.categories && `${incomingCategories!.length} categories`,
-          selection.accounts && `${incomingAccounts!.length} accounts`,
+          selection.subscriptions && `${restored.importedCounts.subscriptions} records`,
+          selection.categories && `${restored.importedCounts.categories} categories`,
+          selection.accounts && `${restored.importedCounts.accounts} accounts`,
         ].filter(Boolean).join(", ")} imported`
       );
     } catch (err) {
@@ -440,6 +376,13 @@ export default function App() {
       onConfirm: async () => {
         await deleteCategory(category.id);
         setCategories((cur) => cur.filter((c) => c.id !== category.id));
+        setSubscriptions((cur) =>
+          cur.map((item) =>
+            item.category === category.id || item.category === category.name
+              ? { ...item, category: "" }
+              : item
+          )
+        );
         setConfirmDialog(null);
         setToast(`${category.name} deleted`);
       },
@@ -452,7 +395,12 @@ export default function App() {
       message: `Delete ${ids.length} selected categor${ids.length === 1 ? "y" : "ies"}? Records using them will be kept.`,
       onConfirm: async () => {
         await bulkDeleteCategories(ids);
+        const removed = categories.filter((category) => ids.includes(category.id));
+        const removedNames = new Set(removed.flatMap((category) => [category.id, category.name]));
         setCategories((cur) => cur.filter((c) => !ids.includes(c.id)));
+        setSubscriptions((cur) =>
+          cur.map((item) => (removedNames.has(item.category) ? { ...item, category: "" } : item))
+        );
         setConfirmDialog(null);
         setToast(`${ids.length} categor${ids.length === 1 ? "y" : "ies"} deleted`);
       },
@@ -462,6 +410,12 @@ export default function App() {
   /* ── Render ── */
   return (
     <div className="app-shell">
+      {!dataReady && (
+        <div className="app-boot-overlay" role="status" aria-live="polite">
+          <div className="boot-spinner" aria-hidden="true" />
+          <p>Loading your records…</p>
+        </div>
+      )}
       <Sidebar
         view={view}
         mobileNav={mobileNav}
@@ -483,6 +437,7 @@ export default function App() {
           onHelp={(message) => setToast(message)}
         />
 
+        <Suspense fallback={<div className="view-loading" role="status">Loading view…</div>}>
         {view === "calendar" ? (
           <CalendarView
             subscriptions={subscriptions}
@@ -560,18 +515,22 @@ export default function App() {
             onViewAccount={(account) => setViewingAccount(account)}
           />
         )}
+        </Suspense>
       </main>
 
       {/* Hidden file input for import */}
       <input
         ref={setFileRef}
         type="file"
+        id="backup-file-input"
+        name="backup-file"
         accept="application/json,.json"
         hidden
         onChange={(event) => importData(event, importSelection)}
       />
 
       {/* Modals */}
+      <Suspense fallback={null}>
       {modalOpen && (
         <SubscriptionModal
           initial={editing}
@@ -623,6 +582,7 @@ export default function App() {
         />
       )}
 
+      </Suspense>
       {confirmDialog && (
         <ConfirmDialog
           title={confirmDialog.title}

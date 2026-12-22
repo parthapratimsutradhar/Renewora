@@ -1,4 +1,8 @@
 import type { Account, BackupPayload, Category, Subscription } from "./types";
+import type { BackupSelection } from "./types";
+import { createBackup } from "./utils/backup.js";
+
+export { createBackup };
 
 const getDatabase = () => {
   if (!window.reneworaDatabase) {
@@ -81,16 +85,9 @@ export async function bulkDeleteAccounts(ids: string[]): Promise<void> {
   }
 }
 
-export function createBackup(
-  subscriptions: Subscription[],
-  categories: Category[],
-  accounts: Account[]
-): BackupPayload {
-  return {
-    version: 2,
-    exportedAt: new Date().toISOString(),
-    subscriptions,
-    categories,
-    accounts,
-  };
+export function restoreBackup(
+  backup: BackupPayload,
+  selection: BackupSelection
+): ReturnType<NonNullable<Window["reneworaDatabase"]>["restoreBackup"]> {
+  return getDatabase().restoreBackup(backup, selection);
 }

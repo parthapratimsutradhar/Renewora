@@ -1,6 +1,7 @@
 import { Check, Copy, Eye, EyeOff, Mail, Pencil, Phone, Shield, X } from "lucide-react";
 import React, { useState } from "react";
 import type { Account, Category, Subscription } from "../../types";
+import { resolveCategoryName } from "../../utils/category";
 
 interface AccountDetailsModalProps {
   account: Account;
@@ -144,12 +145,12 @@ export default function AccountDetailsModal({
           ) : (
             <div className="account-records-list">
               {accountRecords.map((record) => {
-                const cat = categories.find((c) => c.id === record.category);
+                const categoryLabel = resolveCategoryName(categories, record.category) || "Uncategorized";
                 return (
                   <div className="account-record-item" key={record.id}>
                     <div className="account-record-info">
                       <span className="account-record-category-badge">
-                        {cat?.name ?? record.category}
+                        {categoryLabel}
                       </span>
                       <strong>{record.name}</strong>
                     </div>

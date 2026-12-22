@@ -60,7 +60,12 @@ export default function CategoryModal({
             </p>
             <h2>{initial ? "Edit category" : "Create category"}</h2>
           </div>
-          <button type="button" className="close-button" onClick={onClose}>
+          <button
+            type="button"
+            className="close-button"
+            onClick={onClose}
+            aria-label="Close category form"
+          >
             <X size={19} />
           </button>
         </div>

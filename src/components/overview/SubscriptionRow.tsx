@@ -1,6 +1,7 @@
 import { Bell, Eye, Mail, Pencil, Trash2 } from "lucide-react";
 import React from "react";
 import type { Account, Category, Subscription } from "../../types";
+import { resolveCategoryName } from "../../utils/category";
 import { daysUntil, formatDateTime, formatRelativeRenewal } from "../../utils/date";
 import CustomCheckbox from "../shared/CustomCheckbox";
 
@@ -41,7 +42,7 @@ export default function SubscriptionRow({
 }: SubscriptionRowProps) {
   const remaining = daysUntil(item.renewalDate);
   const urgency = remaining < 0 ? "overdue" : remaining <= 7 ? "soon" : "normal";
-  const categoryName = categories.find((c) => c.id === item.category)?.name ?? item.category;
+  const categoryName = resolveCategoryName(categories, item.category) || "Uncategorized";
   const visibleFieldIds = item.visibleFieldIds;
   const configuredFields = visibleFieldIds?.length
     ? item.customFields.filter((field) => visibleFieldIds.includes(field.id))

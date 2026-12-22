@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Renewora</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #060a13;
+        color: #f1f5f9;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        overflow: hidden;
+        user-select: none;
+      }
+      .splash {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background:
+          radial-gradient(ellipse at 30% 0%, rgba(139, 92, 246, 0.22), transparent 55%),
+          #060a13;
+      }
+      .mark {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(180deg, #1a2744, #111b2e);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 12px 40px rgba(139, 92, 246, 0.18);
+      }
+      .mark svg {
+        width: 28px;
+        height: 28px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 22px;
+        letter-spacing: 0.04em;
+        font-weight: 700;
+      }
+      p {
+        margin: 0;
+        color: #94a3b8;
+        font-size: 13px;
+      }
+      .spinner {
+        width: 22px;
+        height: 22px;
+        margin-top: 6px;
+        border: 2px solid rgba(148, 163, 184, 0.2);
+        border-top-color: #a78bfa;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="splash">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path
+            d="M4 12a8 8 0 0 1 13.5-5.8L20 4v7h-7l2.4-2.4A6 6 0 1 0 18 12h2a8 8 0 1 1-16 0Z"
+            fill="#8b5cf6"
+          />
+        </svg>
+      </div>
+      <h1>Renewora</h1>
+      <p>Opening your workspace…</p>
+      <div class="spinner" aria-label="Loading"></div>
+    </div>
+  </body>
+</html>

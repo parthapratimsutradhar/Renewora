@@ -53,6 +53,12 @@ export interface BackupPayload {
   accounts?: Account[];
 }
 
+export interface BackupSelection {
+  subscriptions: boolean;
+  categories: boolean;
+  accounts: boolean;
+}
+
 export const emptySubscription: Omit<Subscription, "id" | "createdAt" | "updatedAt"> = {
   name: "",
   renewalDate: "",

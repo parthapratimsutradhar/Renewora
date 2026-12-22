@@ -25,7 +25,7 @@ export default function Sidebar({
         className="brand"
         type="button"
         onClick={() => onNavigate("overview")}
-        aria-label="Go to Overview"
+        aria-label="Renewora, go to Overview"
       >
         <img className="brand-logo" src="./logo.svg" alt="Renewora" />
         <span>Renewora</span>

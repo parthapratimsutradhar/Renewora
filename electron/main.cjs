@@ -1,20 +1,48 @@
+const fs = require("node:fs");
 const { app, BrowserWindow, Menu, Notification, ipcMain, session } = require("electron");
-const Database = require("better-sqlite3");
 const { randomUUID } = require("node:crypto");
 const path = require("node:path");
+const { createReminderScheduler } = require("./reminders.cjs");
+const { restoreBackup } = require("./backup.cjs");
 
 app.setName("Renewora");
+if (process.env.RENEWORA_TEST_USER_DATA) {
+  const testUserData = process.env.RENEWORA_TEST_USER_DATA;
+  if (!path.isAbsolute(testUserData)) throw new Error("RENEWORA_TEST_USER_DATA must be absolute");
+  fs.mkdirSync(testUserData, { recursive: true });
+  app.setPath("userData", testUserData);
+}
 if (process.platform === "win32") {
   app.setAppUserModelId("com.renewora.app");
+  app.commandLine.appendSwitch("wm-window-animations-disabled");
 }
 
+let SqliteDatabase;
 let database;
-const reminderTimers = new Map();
-const MAX_TIMER_DELAY = 2147483647;
+let mainWindow;
+let splashWindow;
+
+function getSqlite() {
+  if (!SqliteDatabase) {
+    SqliteDatabase = require("better-sqlite3");
+  }
+  return SqliteDatabase;
+}
+const reminderScheduler = createReminderScheduler({
+  onReminder: (reminder) => {
+    new Notification({
+      title: "Renewora reminder",
+      body: reminder.body || "A record is due soon.",
+      icon: path.join(__dirname, "..", "public", "notification-icon.svg"),
+    }).show();
+  },
+});
 
 function getDatabase() {
   if (!database) {
-    database = new Database(path.join(app.getPath("userData"), "renewora.sqlite"));
+    const databasePath = path.join(app.getPath("userData"), "renewora.sqlite");
+    fs.mkdirSync(path.dirname(databasePath), { recursive: true });
+    database = new (getSqlite())(databasePath);
     database.pragma("journal_mode = WAL");
     database.pragma("foreign_keys = ON");
     const columns = database.prepare("PRAGMA table_info(subscriptions)").all().map((column) => column.name);
@@ -62,9 +90,35 @@ function getDatabase() {
     repairSubscriptionsAccountReference();
     createCategoriesTable();
     database.exec("CREATE UNIQUE INDEX IF NOT EXISTS subscriptions_account_category ON subscriptions(account_id, category) WHERE account_id IS NOT NULL AND category <> ''");
+    unlinkOrphanedSubscriptionCategories(database);
   }
 
   return database;
+}
+
+function unlinkOrphanedSubscriptionCategories(db) {
+  db.prepare(`
+    UPDATE subscriptions
+    SET category = '', updated_at = ?
+    WHERE category <> ''
+      AND category NOT IN (SELECT id FROM categories)
+      AND category NOT IN (SELECT name FROM categories)
+  `).run(new Date().toISOString());
+}
+
+function unlinkSubscriptionsFromCategories(db, ids) {
+  const now = new Date().toISOString();
+  const selectName = db.prepare("SELECT name FROM categories WHERE id = ?");
+  const unlink = db.prepare(`
+    UPDATE subscriptions
+    SET category = '', updated_at = ?
+    WHERE category = ? OR category = ?
+  `);
+  for (const id of ids) {
+    if (!id) continue;
+    const row = selectName.get(id);
+    unlink.run(now, id, row?.name || id);
+  }
 }
 
 function createSubscriptionsTable() {
@@ -106,30 +160,40 @@ function createAccountsTable() {
       email TEXT NOT NULL,
       phone TEXT NOT NULL DEFAULT '',
       password TEXT,
-      created_at TE
-      XT NOT NULL,
+      created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     )
   `);
   const columns = database.prepare("PRAGMA table_info(accounts)").all();
   const passwordColumn = columns.find((column) => column.name === "password");
-  if (passwordColumn && passwordColumn.notnull) {
+  const createdAtColumn = columns.find((column) => column.name === "created_at");
+  if (
+    (passwordColumn && passwordColumn.notnull) ||
+    (createdAtColumn && createdAtColumn.type.trim().toUpperCase() !== "TEXT")
+  ) {
+    database.pragma("foreign_keys = OFF");
     database.pragma("legacy_alter_table = ON");
-    database.exec(`
-      ALTER TABLE accounts RENAME TO accounts_legacy;
-      CREATE TABLE accounts (
-        id TEXT PRIMARY KEY,
-        email TEXT NOT NULL,
-        phone TEXT NOT NULL DEFAULT '',
-        password TEXT,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      );
-      INSERT INTO accounts (id, email, phone, password, created_at, updated_at)
-      SELECT id, email, phone, password, created_at, updated_at FROM accounts_legacy;
-      DROP TABLE accounts_legacy;
-    `);
-    database.pragma("legacy_alter_table = OFF");
+    try {
+      database.transaction(() => {
+        database.exec(`
+          ALTER TABLE accounts RENAME TO accounts_legacy;
+          CREATE TABLE accounts (
+            id TEXT PRIMARY KEY,
+            email TEXT NOT NULL,
+            phone TEXT NOT NULL DEFAULT '',
+            password TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          );
+          INSERT INTO accounts (id, email, phone, password, created_at, updated_at)
+          SELECT id, email, phone, password, created_at, updated_at FROM accounts_legacy;
+          DROP TABLE accounts_legacy;
+        `);
+      })();
+    } finally {
+      database.pragma("legacy_alter_table = OFF");
+      database.pragma("foreign_keys = ON");
+    }
   }
 }
 
@@ -197,12 +261,35 @@ function fromCategoryRow(row) {
   return { id: row.id, name: row.name, customFields };
 }
 
+function readSubscriptions(db) {
+  unlinkOrphanedSubscriptionCategories(db);
+  return db.prepare("SELECT * FROM subscriptions ORDER BY renewal_date ASC").all().map(fromRow);
+}
+
+function readCategories(db) {
+  return db
+    .prepare("SELECT * FROM categories ORDER BY name COLLATE NOCASE ASC")
+    .all()
+    .map(fromCategoryRow);
+}
+
+function readAccounts(db) {
+  return db
+    .prepare("SELECT * FROM accounts ORDER BY email COLLATE NOCASE ASC")
+    .all()
+    .map((row) => ({
+      id: row.id,
+      email: row.email,
+      phone: row.phone || "",
+      password: row.password ?? null,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    }));
+}
+
 function registerDatabaseHandlers() {
   ipcMain.handle("subscriptions:get", () => {
-    const rows = getDatabase()
-      .prepare("SELECT * FROM subscriptions ORDER BY renewal_date ASC")
-      .all();
-    return rows.map(fromRow);
+    return readSubscriptions(getDatabase());
   });
 
   ipcMain.handle("subscriptions:remove-demo", () => {
@@ -284,37 +371,11 @@ function registerDatabaseHandlers() {
   });
 
   ipcMain.handle("reminders:schedule", (_event, reminders) => {
-    for (const timer of reminderTimers.values()) clearTimeout(timer);
-    reminderTimers.clear();
-    if (!Array.isArray(reminders)) return;
-    const scheduleReminder = (reminder) => {
-      const delay = reminder.timestamp - Date.now();
-      if (delay <= 0) return;
-      const timer = setTimeout(() => {
-        if (Date.now() < reminder.timestamp) {
-          scheduleReminder(reminder);
-          return;
-        }
-        new Notification({
-          title: "Renewora reminder",
-          body: reminder.body || "A record is due soon.",
-          icon: path.join(__dirname, "..", "public", "notification-icon.svg"),
-        }).show();
-        reminderTimers.delete(reminder.id);
-      }, Math.min(delay, MAX_TIMER_DELAY));
-      reminderTimers.set(reminder.id, timer);
-    };
-    for (const reminder of reminders) {
-      if (!reminder || typeof reminder.id !== "string" || !Number.isFinite(reminder.timestamp)) continue;
-      scheduleReminder(reminder);
-    }
+    reminderScheduler.schedule(reminders);
   });
 
   ipcMain.handle("categories:get", () => {
-    return getDatabase()
-      .prepare("SELECT * FROM categories ORDER BY name COLLATE NOCASE ASC")
-      .all()
-      .map(fromCategoryRow);
+    return readCategories(getDatabase());
   });
 
   ipcMain.handle("categories:save", (_event, category) => {
@@ -341,13 +402,19 @@ function registerDatabaseHandlers() {
   });
 
   ipcMain.handle("categories:delete", (_event, id) => {
-    getDatabase().prepare("DELETE FROM categories WHERE id = ?").run(id);
+    const db = getDatabase();
+    const remove = db.transaction((categoryId) => {
+      unlinkSubscriptionsFromCategories(db, [categoryId]);
+      db.prepare("DELETE FROM categories WHERE id = ?").run(categoryId);
+    });
+    remove(id);
   });
 
   ipcMain.handle("categories:bulk-delete", (_event, ids) => {
     if (!Array.isArray(ids) || ids.length === 0) return;
     const db = getDatabase();
     const deleteMany = db.transaction((idList) => {
+      unlinkSubscriptionsFromCategories(db, idList);
       const stmt = db.prepare("DELETE FROM categories WHERE id = ?");
       for (const id of idList) {
         stmt.run(id);
@@ -357,17 +424,7 @@ function registerDatabaseHandlers() {
   });
 
   ipcMain.handle("accounts:get", () => {
-    return getDatabase()
-      .prepare("SELECT * FROM accounts ORDER BY email COLLATE NOCASE ASC")
-      .all()
-      .map((row) => ({
-        id: row.id,
-        email: row.email,
-        phone: row.phone || "",
-        password: row.password ?? null,
-        createdAt: row.created_at,
-        updatedAt: row.updated_at,
-      }));
+    return readAccounts(getDatabase());
   });
 
   ipcMain.handle("accounts:save", (_event, account) => {
@@ -411,50 +468,139 @@ function registerDatabaseHandlers() {
     });
     deleteMany(ids);
   });
+
+  ipcMain.handle("backup:restore", (_event, backup, selection) => {
+    const db = getDatabase();
+    const importedCounts = restoreBackup(db, backup, selection);
+    return {
+      accounts: readAccounts(db),
+      categories: readCategories(db),
+      subscriptions: readSubscriptions(db),
+      importedCounts,
+    };
+  });
 }
 
 const isDev = process.argv.includes("--dev");
+const gotTheLock = app.requestSingleInstanceLock();
 
-const createWindow = () => {
-  const window = new BrowserWindow({
-    width: 1440,
-    height: 960,
-    minWidth: 960,
-    minHeight: 640,
-    backgroundColor: "#f7f9fc",
-    title: "Renewora",
+if (!gotTheLock) {
+  app.quit();
+}
+
+if (gotTheLock) {
+  app.on("second-instance", () => {
+    const window = mainWindow && !mainWindow.isDestroyed() ? mainWindow : splashWindow;
+    if (!window || window.isDestroyed()) return;
+    if (window.isMinimized()) window.restore();
+    window.show();
+    window.focus();
+  });
+}
+
+function closeSplash() {
+  if (splashWindow && !splashWindow.isDestroyed()) {
+    splashWindow.close();
+  }
+  splashWindow = null;
+}
+
+function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  closeSplash();
+  if (!mainWindow.isVisible()) {
+    mainWindow.show();
+  }
+  mainWindow.focus();
+}
+
+function createSplash() {
+  splashWindow = new BrowserWindow({
+    width: 420,
+    height: 280,
+    frame: false,
+    resizable: false,
+    movable: true,
+    center: true,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    backgroundColor: "#060a13",
+    show: true,
     icon: path.join(__dirname, "..", "public", "renewora.ico"),
     webPreferences: {
-      session: isDev ? session.fromPartition("persist:renewora-dev") : session.defaultSession,
       contextIsolation: true,
       nodeIntegration: false,
-      preload: path.join(__dirname, "preload.cjs"),
+      sandbox: true,
     },
   });
+  splashWindow.setMenuBarVisibility(false);
+  splashWindow.loadFile(path.join(__dirname, "splash.html"));
+  splashWindow.on("closed", () => {
+    splashWindow = null;
+  });
+}
 
-  if (isDev) {
-    window.loadURL("http://localhost:1420");
-  } else {
-    window.loadFile(path.join(__dirname, "..", "dist", "index.html"));
-  }
+const createWindow = () => {
+  createSplash();
+  setImmediate(() => {
+    mainWindow = new BrowserWindow({
+      width: 1440,
+      height: 960,
+      minWidth: 960,
+      minHeight: 640,
+      show: false,
+      backgroundColor: "#060a13",
+      title: "Renewora",
+      icon: path.join(__dirname, "..", "public", "renewora.ico"),
+      webPreferences: {
+        session: isDev ? session.fromPartition("persist:renewora-dev") : session.defaultSession,
+        contextIsolation: true,
+        nodeIntegration: false,
+        preload: path.join(__dirname, "preload.cjs"),
+        backgroundThrottling: false,
+      },
+    });
+
+    const revealTimeout = setTimeout(showMainWindow, 8000);
+    const reveal = () => {
+      clearTimeout(revealTimeout);
+      showMainWindow();
+    };
+    mainWindow.once("ready-to-show", reveal);
+    mainWindow.webContents.once("did-fail-load", reveal);
+
+    if (isDev) {
+      mainWindow.loadURL("http://localhost:1420");
+    } else {
+      mainWindow.loadFile(path.join(__dirname, "..", "dist", "index.html"));
+    }
+
+    mainWindow.on("closed", () => {
+      mainWindow = null;
+      closeSplash();
+    });
+  });
 };
 
-app.whenReady().then(() => {
-  registerDatabaseHandlers();
-  Menu.setApplicationMenu(null);
-  createWindow();
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+if (gotTheLock) {
+  app.whenReady().then(() => {
+    Menu.setApplicationMenu(null);
+    createWindow();
+    registerDatabaseHandlers();
+    app.on("activate", () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
+  }).catch((error) => {
+    console.error("Failed to start Renewora", error);
+    app.quit();
   });
-}).catch((error) => {
-  console.error("Failed to start Renewora", error);
-  app.quit();
-});
+}
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
 
 app.on("will-quit", () => {
+  reminderScheduler.cancelAll();
   if (database) database.close();
 });

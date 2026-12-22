@@ -2,6 +2,7 @@ import { FolderCog, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import type { Category } from "../../types";
 import CustomCheckbox from "../shared/CustomCheckbox";
+import SearchBox from "../shared/SearchBox";
 import Pagination from "../shared/Pagination";
 import SelectField from "../shared/SelectField";
 
@@ -90,6 +91,13 @@ export default function CategoryManagement({
     setSelectedIds(new Set());
   };
 
+  const hasActiveFilters = query.trim() !== "" || sortOrder !== "asc";
+
+  const clearFilters = () => {
+    setQuery("");
+    setSortOrder("asc");
+  };
+
   return (
     <section className="content">
       {/* Page Header */}
@@ -109,15 +117,14 @@ export default function CategoryManagement({
       </div>
 
       <div className="toolbar">
-        <div className="search-box">
-          <Search size={17} />
-          <input
-            placeholder="Search categories..."
-            aria-label="Search categories"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </div>
+        <SearchBox
+          id="category-search"
+          name="category-search"
+          value={query}
+          onChange={setQuery}
+          placeholder="Search categories..."
+          aria-label="Search categories"
+        />
         <div className="toolbar-filter">
           <span className="toolbar-filter-label">Sort</span>
           <SelectField
@@ -179,7 +186,7 @@ export default function CategoryManagement({
         {categories.length === 0 ? (
           <div className="empty-state">
             <FolderCog size={32} />
-            <h3>No categories yet</h3>
+            <h2>No categories yet</h2>
             <p>Create a category to add structured fields to your records.</p>
             <button className="secondary-button" onClick={onAdd}>
               <Plus size={16} /> Add category
@@ -188,7 +195,7 @@ export default function CategoryManagement({
         ) : filteredCategories.length === 0 ? (
           <div className="empty-state">
             <Search size={32} />
-            <h3>No matching categories</h3>
+            <h2>No matching categories</h2>
             <p>Try a different search term.</p>
           </div>
         ) : (

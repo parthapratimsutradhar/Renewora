@@ -37,8 +37,8 @@ export default {
         },
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        display: ["Inter", "system-ui", "sans-serif"],
+        sans: ["Segoe UI", "system-ui", "sans-serif"],
+        display: ["Segoe UI", "system-ui", "sans-serif"],
       },
       fontSize: {
         "display-lg": ["2.25rem", { lineHeight: "1.15", fontWeight: "800" }],
