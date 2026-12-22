@@ -223,7 +223,34 @@ jobs:
           find artifacts/windows -maxdepth 1 -type f \( -name '*.exe' -o -name '*.exe.blockmap' -o -name 'latest.yml' \) -exec cp --target-directory=release-assets -- {} +
           find artifacts/macos -maxdepth 1 -type f \( -name '*.dmg' -o -name '*.dmg.blockmap' -o -name 'latest-mac.yml' \) -exec cp --target-directory=release-assets -- {} +
           find artifacts/linux -maxdepth 1 -type f \( -name '*.AppImage' -o -name '*.AppImage.blockmap' -o -name 'latest-linux.yml' \) -exec cp --target-directory=release-assets -- {} +
-          find release-assets -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -print0 | sort -z | xargs -0 sha256sum > release-assets/SHA256SUMS.txt
+
+          for asset in release-assets/*; do
+            [ -f "$asset" ] || continue
+            asset_name="$(basename "$asset")"
+            safe_name="$(printf '%s' "$asset_name" | LC_ALL=C sed -E 's/[^A-Za-z0-9_+@-]+/./g; s/\.\.+/./g; s/^\.+//; s/\.+$//')"
+            if [ "$asset_name" != "$safe_name" ]; then
+              if [ -e "release-assets/$safe_name" ]; then
+                echo "Release asset name collision: $asset_name -> $safe_name" >&2
+                exit 1
+              fi
+              mv -- "$asset" "release-assets/$safe_name"
+              for metadata in release-assets/latest*.yml; do
+                [ -f "$metadata" ] || continue
+                node -e '
+                  const fs = require("node:fs");
+                  const [file, originalName, safeName] = process.argv.slice(1);
+                  const content = fs.readFileSync(file, "utf8");
+                  const encodedName = encodeURIComponent(originalName);
+                  fs.writeFileSync(file, content.split(originalName).join(safeName).split(encodedName).join(safeName));
+                ' "$metadata" "$asset_name" "$safe_name"
+              done
+            fi
+          done
+
+          (
+            cd release-assets
+            find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\0' | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          )
 
       - name: Verify collected release assets
         shell: bash
@@ -236,6 +263,7 @@ jobs:
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.AppImage' -print -quit)"
           test -n "$(find release-assets -maxdepth 1 -type f -name 'latest-linux.yml' -print -quit)"
           test -s release-assets/SHA256SUMS.txt
+          (cd release-assets && sha256sum --check SHA256SUMS.txt)
           ls -l release-assets
 
       - name: Create or update GitHub release and upload assets
@@ -278,28 +306,13 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${RELEASE_TAG}"
-          for attempt in {1..12}; do
-            gh release view "${TAG}" --json assets --jq '.assets[].name' > uploaded-assets.txt
-            missing_assets=()
-            while IFS= read -r asset; do
-              if ! grep -Fxq -- "$asset" uploaded-assets.txt; then
-                missing_assets+=("$asset")
-              fi
-            done < <(find release-assets -maxdepth 1 -type f -printf '%f\n')
-
-            if [ "${#missing_assets[@]}" -eq 0 ]; then
-              echo "Verified all uploaded release assets."
-              exit 0
-            fi
-
-            if [ "$attempt" -eq 12 ]; then
-              printf 'Uploaded release is still missing asset: %s\n' "${missing_assets[@]}" >&2
+          gh release view "${TAG}" --json assets --jq '.assets[].name' > uploaded-assets.txt
+          while IFS= read -r asset; do
+            if ! grep -Fxq -- "$asset" uploaded-assets.txt; then
+              echo "Uploaded release is missing asset: $asset" >&2
               exit 1
             fi
-
-            printf 'Release asset listing is not yet consistent (attempt %s/12). Waiting 5 seconds.\n' "$attempt" >&2
-            sleep 5
-          done
+          done < <(find release-assets -maxdepth 1 -type f -printf '%f\n')
 
       - name: Publish draft release
         env:
