@@ -220,9 +220,9 @@ jobs:
         shell: bash
         run: |
           mkdir -p release-assets
-          find artifacts/windows -type f \( -name '*.exe' -o -name '*.exe.blockmap' -o -name 'latest.yml' \) -exec cp --target-directory=release-assets -- {} +
-          find artifacts/macos -type f \( -name '*.dmg' -o -name '*.dmg.blockmap' -o -name 'latest-mac.yml' \) -exec cp --target-directory=release-assets -- {} +
-          find artifacts/linux -type f \( -name '*.AppImage' -o -name '*.AppImage.blockmap' -o -name 'latest-linux.yml' \) -exec cp --target-directory=release-assets -- {} +
+          find artifacts/windows -maxdepth 1 -type f \( -name '*.exe' -o -name '*.exe.blockmap' -o -name 'latest.yml' \) -exec cp --target-directory=release-assets -- {} +
+          find artifacts/macos -maxdepth 1 -type f \( -name '*.dmg' -o -name '*.dmg.blockmap' -o -name 'latest-mac.yml' \) -exec cp --target-directory=release-assets -- {} +
+          find artifacts/linux -maxdepth 1 -type f \( -name '*.AppImage' -o -name '*.AppImage.blockmap' -o -name 'latest-linux.yml' \) -exec cp --target-directory=release-assets -- {} +
           find release-assets -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -print0 | sort -z | xargs -0 sha256sum > release-assets/SHA256SUMS.txt
 
       - name: Verify collected release assets
@@ -264,7 +264,10 @@ jobs:
           else
             gh release create "${TAG}" --verify-tag --draft --title "Renewora ${TAG}" --notes-file release-notes.md
           fi
-          gh release upload "${TAG}" release-assets/* --clobber
+          while IFS= read -r -d '' asset; do
+            printf 'Uploading release asset: %s\n' "$(basename "$asset")"
+            gh release upload "${TAG}" "$asset" --clobber
+          done < <(find release-assets -maxdepth 1 -type f -print0 | sort -z)
 
       - name: Verify uploaded GitHub release assets
         env:
