@@ -9,14 +9,27 @@ const assert = require("node:assert/strict");
 const WebSocket = require("ws");
 
 const projectRoot = path.resolve(__dirname, "..");
-const electronExecutable = path.join(
-  projectRoot,
-  "node_modules",
-  "electron",
-  "dist",
-  process.platform === "win32" ? "electron.exe" : "electron"
-);
+function getElectronExecutable(root, platform) {
+  return path.join(
+    root,
+    "node_modules",
+    "electron",
+    "dist",
+    ...(platform === "darwin"
+      ? ["Electron.app", "Contents", "MacOS", "Electron"]
+      : [platform === "win32" ? "electron.exe" : "electron"])
+  );
+}
+
+const electronExecutable = getElectronExecutable(projectRoot, process.platform);
 const fixtureRoot = path.join(__dirname, "fixtures");
+
+test("resolves the Electron executable inside the macOS app bundle", () => {
+  assert.equal(
+    getElectronExecutable("project", "darwin"),
+    path.join("project", "node_modules", "electron", "dist", "Electron.app", "Contents", "MacOS", "Electron")
+  );
+});
 
 class CdpConnection {
   constructor(url) {
@@ -96,8 +109,13 @@ function runElectronNode(script, env) {
     encoding: "utf8",
     timeout: 15000,
   });
+  if (result.error) {
+    throw new Error(`Could not start Electron Node fixture: ${result.error.message}`);
+  }
   if (result.status !== 0) {
-    throw new Error(`Electron Node fixture failed: ${result.stderr || result.stdout}`);
+    throw new Error(
+      `Electron Node fixture failed (status=${result.status}, signal=${result.signal}): ${result.stderr || result.stdout || "no output"}`
+    );
   }
   return result.stdout;
 }

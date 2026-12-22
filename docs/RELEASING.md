@@ -60,18 +60,19 @@ signed tags. Pushing a tag is what starts the release workflow.
 ## Monitor the release
 
 Open the repository's **Actions** tab and select **Release**. The workflow
-builds Windows, macOS, and Linux in separate jobs, then a final job verifies
-and publishes the collected assets.
+first verifies the tag, builds the renderer, and runs the regression suite on
+Ubuntu. It then builds Windows, macOS, and Linux in separate jobs before
+collecting and publishing the assets.
 
 Inspect releases at:
 
 https://github.com/parthapratimsutradhar/Renewora/releases
 
-The workflow attaches installers and update metadata when generated:
+The workflow attaches installers, update metadata, and blockmaps when generated:
 
 - Windows: `.exe`, `.exe.blockmap`, `latest.yml`
-- macOS: `.dmg`, `latest-mac.yml`
-- Linux: `.AppImage`, `latest-linux.yml`
+- macOS: `.dmg`, optional `.dmg.blockmap` and `latest-mac.yml`
+- Linux: `.AppImage`, optional `.AppImage.blockmap`, `latest-linux.yml`
 - Every release: `SHA256SUMS.txt`
 
 The application currently does not implement an in-app updater. The metadata
@@ -89,9 +90,17 @@ To retry infrastructure or workflow failure:
 2. Fix the repository/workflow issue if necessary.
 3. Use **Re-run failed jobs** or **Re-run all jobs** for the existing tag.
 
-The publish job reuses the existing tag release when it exists and uploads
-assets with `--clobber`, so reruns do not create duplicate releases. Asset
-verification prevents an incomplete set of installers from being published.
+For an existing tag whose prior run cannot complete (for example, a build
+workflow was fixed after the tag was pushed), use **Run workflow** on the
+`Release` workflow, enter that existing tag, and start the run. The workflow
+checks out that tag, verifies its package version, and uses `gh release create
+--verify-tag` so it will not create or move a Git tag.
+
+The publish job reuses an existing tag release and uploads matching asset names
+with `--clobber`, so reruns replace stale assets rather than creating duplicates.
+It creates a missing release as a draft, adds and verifies assets, and only then
+publishes it. Asset verification prevents an incomplete set of installers from
+being published.
 
 For a source fix, create a new commit and bump to a new patch version/tag;
 do not move or rewrite an existing release tag.
