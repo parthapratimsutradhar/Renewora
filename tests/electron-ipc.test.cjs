@@ -118,12 +118,15 @@ async function startApp(appData, { executable = electronExecutable, entry = path
     RENEWORA_PROJECT_ROOT: projectRoot,
   };
   delete appEnvironment.ELECTRON_RUN_AS_NODE;
+  const electronArgs = [
+    // Linux CI kernels may restrict the user namespaces required by Chromium's sandbox.
+    ...(process.platform === "linux" ? ["--no-sandbox"] : []),
+    `--remote-debugging-port=${port}`,
+    ...(entry ? [entry] : []),
+  ];
   const child = spawn(
     executable,
-    [
-      `--remote-debugging-port=${port}`,
-      ...(entry ? [entry] : []),
-    ],
+    electronArgs,
     {
       cwd: projectRoot,
       env: appEnvironment,
@@ -131,6 +134,9 @@ async function startApp(appData, { executable = electronExecutable, entry = path
     }
   );
   child.output = "";
+  child.on("error", (error) => {
+    child.output += `${error.stack || error.message}\n`;
+  });
   child.stdout.setEncoding("utf8").on("data", (data) => {
     child.output += data;
   });
@@ -140,6 +146,7 @@ async function startApp(appData, { executable = electronExecutable, entry = path
   const baseUrl = `http://127.0.0.1:${port}`;
   let page;
   let browserUrl;
+  let lastDevToolsError;
   const deadline = Date.now() + 20000;
 
   while (Date.now() < deadline) {
@@ -156,14 +163,28 @@ async function startApp(appData, { executable = electronExecutable, entry = path
         target.url.includes("dist/index.html")
       );
       if (page) break;
-    } catch {
+    } catch (error) {
+      lastDevToolsError = error instanceof Error ? error.message : String(error);
       await new Promise((resolve) => setTimeout(resolve, 150));
     }
   }
   if (!page || !browserUrl) {
-    child.kill();
-    await once(child, "exit");
-    throw new Error("Timed out waiting for the isolated Electron renderer");
+    const timeoutError = new Error([
+      child.exitCode !== null || child.signalCode !== null
+        ? `Electron exited during startup (code=${child.exitCode}, signal=${child.signalCode})`
+        : "Timed out waiting for the isolated Electron renderer",
+      lastDevToolsError,
+      child.output.trim(),
+    ].filter(Boolean).join("\n"));
+    if (child.exitCode === null && child.signalCode === null) {
+      const exited = once(child, "exit");
+      child.kill();
+      await Promise.race([
+        exited,
+        new Promise((resolve) => setTimeout(resolve, 5000)),
+      ]);
+    }
+    throw timeoutError;
   }
 
   const cdp = new CdpConnection(page.webSocketDebuggerUrl);
