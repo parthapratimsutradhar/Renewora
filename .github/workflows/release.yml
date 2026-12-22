@@ -275,13 +275,28 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${RELEASE_TAG}"
-          gh release view "${TAG}" --json assets --jq '.assets[].name' > uploaded-assets.txt
-          while IFS= read -r asset; do
-            if ! grep -Fxq -- "$asset" uploaded-assets.txt; then
-              echo "Uploaded release is missing asset: $asset" >&2
+          for attempt in {1..12}; do
+            gh release view "${TAG}" --json assets --jq '.assets[].name' > uploaded-assets.txt
+            missing_assets=()
+            while IFS= read -r asset; do
+              if ! grep -Fxq -- "$asset" uploaded-assets.txt; then
+                missing_assets+=("$asset")
+              fi
+            done < <(find release-assets -maxdepth 1 -type f -printf '%f\n')
+
+            if [ "${#missing_assets[@]}" -eq 0 ]; then
+              echo "Verified all uploaded release assets."
+              exit 0
+            fi
+
+            if [ "$attempt" -eq 12 ]; then
+              printf 'Uploaded release is still missing asset: %s\n' "${missing_assets[@]}" >&2
               exit 1
             fi
-          done < <(find release-assets -maxdepth 1 -type f -printf '%f\n')
+
+            printf 'Release asset listing is not yet consistent (attempt %s/12). Waiting 5 seconds.\n' "$attempt" >&2
+            sleep 5
+          done
 
       - name: Publish draft release
         env:
