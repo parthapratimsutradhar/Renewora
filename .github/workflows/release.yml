@@ -82,7 +82,7 @@ jobs:
             platform: win
             artifact: windows
           - name: macOS
-            runner: macos-latest
+            runner: macos-15-intel
             platform: mac
             artifact: macos
           - name: Linux
@@ -114,7 +114,7 @@ jobs:
 
       - name: Build macOS DMG
         if: matrix.platform == 'mac'
-        run: npx electron-builder --mac dmg --publish never
+        run: npx electron-builder --mac dmg --x64 --publish never
 
       - name: Build Linux AppImage
         if: matrix.platform == 'linux'
@@ -128,11 +128,46 @@ jobs:
           test -n "$(find release -maxdepth 1 -type f -name '*.exe.blockmap' -print -quit)"
           test -n "$(find release -maxdepth 1 -type f -name 'latest.yml' -print -quit)"
 
-      - name: Verify macOS artifacts
+      - name: Verify macOS DMG, architecture, and SQLite runtime
         if: matrix.platform == 'mac'
         shell: bash
         run: |
-          test -n "$(find release -maxdepth 1 -type f -name '*.dmg' -print -quit)"
+          set -euo pipefail
+          dmg="$(find release -maxdepth 1 -type f -name '*.dmg' -print -quit)"
+          test -n "$dmg"
+
+          mountpoint="$(mktemp -d "${RUNNER_TEMP}/renewora-dmg.XXXXXX")"
+          attached=false
+          cleanup() {
+            if [ "$attached" = true ]; then
+              hdiutil detach "$mountpoint" -quiet
+            fi
+            rmdir "$mountpoint"
+          }
+          trap cleanup EXIT
+          hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mountpoint"
+          attached=true
+
+          app="$mountpoint/Renewora.app"
+          app_binary="$app/Contents/MacOS/Renewora"
+          sqlite_package="$app/Contents/Resources/app.asar.unpacked/node_modules/better-sqlite3"
+          sqlite_binary="$sqlite_package/build/Release/better_sqlite3.node"
+          test -x "$app_binary"
+          test -f "$sqlite_binary"
+
+          app_arch="$(lipo -archs "$app_binary")"
+          sqlite_arch="$(lipo -archs "$sqlite_binary")"
+          test "$app_arch" = "x86_64"
+          test "$sqlite_arch" = "x86_64"
+
+          ELECTRON_RUN_AS_NODE=1 "$app_binary" -e '
+            const Database = require(process.argv[1]);
+            const db = new Database(":memory:");
+            if (db.prepare("SELECT 1 AS value").get().value !== 1) {
+              throw new Error("better-sqlite3 smoke test returned an unexpected result");
+            }
+            db.close();
+          ' "$sqlite_package"
 
       - name: Verify Linux artifacts
         if: matrix.platform == 'linux'

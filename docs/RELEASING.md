@@ -38,7 +38,9 @@ npm run desktop:dist
 ```
 
 Artifacts are written to `release/`. The configured targets are Windows NSIS,
-macOS DMG, and Linux AppImage.
+macOS x64 DMG, and Linux AppImage. The initial macOS build is Intel x64 only;
+it is not a universal or Apple Silicon build. A separate ARM64 build or matrix
+entry can be added when hosted Apple Silicon runner availability permits.
 
 ## Create a release
 
@@ -129,6 +131,8 @@ print configuration. Add signing only after validating the certificate setup.
 ## Native dependencies
 
 The `postinstall` script runs `electron-builder install-app-deps`, rebuilding
-`better-sqlite3` for Electron on each hosted build runner. Do not bundle a real
-user SQLite database or credentials. Runtime databases are created inside
-Electron's per-user application-data directory.
+`better-sqlite3` for the Electron ABI and architecture of each hosted build
+runner. The macOS job verifies the packaged module is x64 and can load under the
+bundled Electron runtime. Do not bundle a real user SQLite database or
+credentials. Runtime databases are created inside Electron's per-user
+application-data directory.
